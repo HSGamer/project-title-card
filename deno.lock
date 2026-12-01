@@ -7,7 +7,7 @@
     "jsr:@std/path@1.0.8": "1.0.8",
     "npm:@resvg/resvg-js@^2.6.2": "2.6.2",
     "npm:@svgdotjs/svg.js@^3.2.8": "3.2.8",
-    "npm:@tabler/icons-preact@^3.52.0": "3.52.0_preact@11.2.0",
+    "npm:@tabler/icons-preact@^3.53.0": "3.54.0_preact@11.2.0",
     "npm:esbuild@0.25.0": "0.25.0",
     "npm:linkedom@~0.18.15": "0.18.15",
     "npm:preact@^11.2.0": "11.2.0",
@@ -237,15 +237,15 @@
     "@svgdotjs/svg.js@3.2.8": {
       "integrity": "sha512-NUdbI/7FDdqGpzKmqr09IQoy9MUcrAC/3bC8gLgXi6OfJuyri450zMLvJekFUhuq3iN5gpdPjoSoStNl9Eijfg=="
     },
-    "@tabler/icons-preact@3.52.0_preact@11.2.0": {
-      "integrity": "sha512-+5IZCVKiRhMGuErOWwXS27yAwfeEd46MCQZ1jbAFKW14X7RxxmCo0imG+PHBExKiCfiVZG+1FX5qzUO5oFgazQ==",
+    "@tabler/icons-preact@3.54.0_preact@11.2.0": {
+      "integrity": "sha512-vIm23auxNAG8HTo6zk+CGRv//CmID9IiZUSVav3D7UNyA3rLqTmnwHlJHgwhwFy6lFbsGimAWuaj1AR9n3kMTA==",
       "dependencies": [
         "@tabler/icons",
         "preact"
       ]
     },
-    "@tabler/icons@3.52.0": {
-      "integrity": "sha512-dldKlJNfO/gZnGLcIY0X2EFFKIMGwL/rEvTqglvBgAPFiwj9pZOCN5V3Sf0Gyjq6foX4VQmLdOmsS4w5FdWKAw=="
+    "@tabler/icons@3.54.0": {
+      "integrity": "sha512-Qak+rt5Q89k2fa5yQOE8IulUDoUJneuzEHMJ3NOQf5mvSnmlCY5xARiCi60ba4Doxqv+KbYOhzWtCauehEitBA=="
     },
     "boolbase@2.0.0": {
       "integrity": "sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA=="
@@ -400,7 +400,7 @@
       "jsr:@std/cli@^1.0.32",
       "npm:@resvg/resvg-js@^2.6.2",
       "npm:@svgdotjs/svg.js@^3.2.8",
-      "npm:@tabler/icons-preact@^3.52.0",
+      "npm:@tabler/icons-preact@^3.53.0",
       "npm:linkedom@~0.18.15",
       "npm:preact@^11.2.0",
       "npm:zod@^4.6.7"
