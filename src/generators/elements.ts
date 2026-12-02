@@ -1,16 +1,35 @@
-import { Svg } from "@svgdotjs/svg.js";
-import {
-  CardOptions,
-  DescriptionFontConfig,
-  TitleFontConfig,
-} from "../types.ts";
+import { El, Svg } from "./svg-builder.ts";
+import { DescriptionFontConfig, ImageConfig, TitleFontConfig } from "../types.ts";
 
-/**
- * Renders an image element with shape clipping (circle/rounded/original)
- */
+type Anchor = "start" | "middle" | "end";
+
+/** Typography fields both font configs have in common. */
+type FontLike = {
+  color?: string;
+  fontFamily?: string;
+  fontWeight?: string;
+  fontSize?: number;
+};
+
+/** Typography attributes shared by title and description text. */
+function textStyle(
+  font: FontLike,
+  anchor: Anchor,
+  defaults: { color: string; size: number; weight: string },
+): Record<string, string | number> {
+  return {
+    "text-anchor": anchor,
+    fill: font.color || defaults.color,
+    "font-size": font.fontSize || defaults.size,
+    "font-family": font.fontFamily || "sans-serif",
+    "font-weight": font.fontWeight || defaults.weight,
+  };
+}
+
+/** Renders an image element with shape clipping (circle / rounded / original). */
 export function renderImage(
   draw: Svg,
-  imageConfig: CardOptions["image"],
+  imageConfig: ImageConfig,
   pos: { x: number; y: number },
   width: number,
   height: number,
@@ -18,33 +37,24 @@ export function renderImage(
 ): void {
   if (!imageConfig.show || !imageConfig.url) return;
 
-  const defs = draw.defs();
-  const img = draw.image(imageConfig.url).size(width, height).move(
-    pos.x,
-    pos.y,
-  );
-  img.attr({
-    role: "img",
-    "aria-label": "Card Logo/Image",
-  });
+  const image = draw
+    .image(imageConfig.url)
+    .size(width, height)
+    .move(pos.x, pos.y)
+    .attr({ role: "img", "aria-label": "Card Logo/Image" });
+
+  if (imageConfig.shape === "original") return;
+
+  const clipId = `${clipIdPrefix}_${imageConfig.shape}_${Math.floor(pos.x)}_${Math.floor(pos.y)}`;
+  const clip = draw.defs().element("clipPath").attr("id", clipId);
 
   if (imageConfig.shape === "circle") {
-    const clipId = `${clipIdPrefix}_circle_${Math.floor(pos.x)}_${
-      Math.floor(pos.y)
-    }`;
-    const clip = defs.element("clipPath").attr("id", clipId);
-    const r = Math.min(width, height) / 2;
     clip.element("circle").attr({
       cx: pos.x + width / 2,
       cy: pos.y + height / 2,
-      r,
+      r: Math.min(width, height) / 2,
     });
-    img.attr("clip-path", `url(#${clipId})`);
-  } else if (imageConfig.shape === "rounded") {
-    const clipId = `${clipIdPrefix}_rounded_${Math.floor(pos.x)}_${
-      Math.floor(pos.y)
-    }`;
-    const clip = defs.element("clipPath").attr("id", clipId);
+  } else {
     clip.element("rect").attr({
       x: pos.x,
       y: pos.y,
@@ -53,60 +63,50 @@ export function renderImage(
       rx: Math.min(16, width * 0.1),
       ry: Math.min(16, height * 0.1),
     });
-    img.attr("clip-path", `url(#${clipId})`);
   }
+
+  image.attr("clip-path", `url(#${clipId})`);
 }
 
-/**
- * Renders title text with typographic options
- */
+/** Renders the title text with typographic options. */
 export function renderTitle(
   draw: Svg,
   text: string,
   x: number,
   y: number,
   fontConfig: Partial<TitleFontConfig> = {},
-  anchor: "start" | "middle" | "end" = "middle",
+  anchor: Anchor = "middle",
   dominantBaseline?: string,
 ): void {
-  const displayText = fontConfig.uppercase
-    ? (text || "").toUpperCase()
-    : (text || "");
-  const title = draw
-    .text(displayText)
-    .font({
-      size: fontConfig.fontSize || 34,
-      family: fontConfig.fontFamily || "sans-serif",
-      weight: fontConfig.fontWeight || "800",
-    })
-    .attr({
-      x,
-      y,
-      fill: fontConfig.color || "#ffffff",
-      "text-anchor": anchor,
-      ...(dominantBaseline
-        ? {
+  const label = draw.text(fontConfig.uppercase ? (text || "").toUpperCase() : text || "").attr({
+    x,
+    y,
+    ...textStyle(fontConfig, anchor, {
+      color: "#ffffff",
+      size: 34,
+      weight: "800",
+    }),
+    ...(dominantBaseline
+      ? {
           "dominant-baseline": dominantBaseline,
           "alignment-baseline": dominantBaseline,
         }
-        : {}),
-    });
+      : {}),
+  });
 
   if (fontConfig.letterSpacing) {
-    title.attr("letter-spacing", `${fontConfig.letterSpacing}px`);
+    label.attr("letter-spacing", `${fontConfig.letterSpacing}px`);
   }
 }
 
-/**
- * Renders multi-line description text with typography options
- */
+/** Renders multi-line description text, one `<tspan>` per line. */
 export function renderMultilineDescription(
   draw: Svg,
   text: string,
   x: number,
   y: number,
   fontConfig: Partial<DescriptionFontConfig> = {},
-  anchor: "start" | "middle" | "end" = "middle",
+  anchor: Anchor = "middle",
 ): void {
   const lines = (text || "").split("\n");
   const lineSpacing = `${fontConfig.lineHeight || 1.3}em`;
@@ -114,23 +114,17 @@ export function renderMultilineDescription(
   const description = draw
     .text((add) => {
       lines.forEach((line, index) => {
-        const tspan = add.tspan(line);
-        tspan.attr({
-          x,
-          dy: index === 0 ? "0em" : lineSpacing,
-        });
+        add.tspan(line).attr({ x, dy: index === 0 ? "0em" : lineSpacing });
       });
-    })
-    .font({
-      size: fontConfig.fontSize || 22,
-      family: fontConfig.fontFamily || "sans-serif",
-      weight: fontConfig.fontWeight || "500",
     })
     .attr({
       x,
       y,
-      fill: fontConfig.color || "#94a3b8",
-      "text-anchor": anchor,
+      ...textStyle(fontConfig, anchor, {
+        color: "#94a3b8",
+        size: 22,
+        weight: "500",
+      }),
     });
 
   if (fontConfig.opacity !== undefined && fontConfig.opacity < 1) {

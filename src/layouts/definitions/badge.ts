@@ -1,10 +1,4 @@
-import { z } from "zod";
-import {
-  BaseCardOptionsSchema,
-  CardOptions,
-  IconPositionSchema,
-  StatusPositionSchema,
-} from "../../types.ts";
+import { BaseCardOptions, CardOptions, IconPosition, StatusPosition } from "../../types.ts";
 import { LayoutDefinition } from "../types.ts";
 import { getStandardCardFields } from "../common-fields.ts";
 import { COLOR_SWATCHES } from "../../data/suggestions.ts";
@@ -12,44 +6,36 @@ import { getCardDimensions } from "../../utils/dimensions.ts";
 import { createBaseSvg, renderPanelBackground } from "../../generators/svg-base.ts";
 import { renderImage, renderTitle } from "../../generators/elements.ts";
 
-export const BadgeVariantSchema = z.enum([
-  "standard",
-  "pill",
-  "split",
-  "status",
-  "outline",
-]);
-export type BadgeVariant = z.infer<typeof BadgeVariantSchema>;
+export type BadgeVariant = "standard" | "pill" | "split" | "status" | "outline";
+export type BadgeStatusStyle = "pill" | "dot";
 
-export const BadgeStatusStyleSchema = z.enum(["pill", "dot"]);
-export type BadgeStatusStyle = z.infer<typeof BadgeStatusStyleSchema>;
-
-export const BadgeCardOptionsSchema = BaseCardOptionsSchema.extend({
-  generateType: z.literal("badge"),
-  badgeVariant: BadgeVariantSchema.optional().describe("Badge visual variant"),
-  badgeWidth: z.number().describe("Badge width in px"),
-  badgeHeight: z.number().describe("Badge height in px"),
-  badgeAutoSize: z
-    .boolean()
-    .optional()
-    .describe("Automatically compute badge width"),
-  iconPosition: IconPositionSchema.describe("Icon position"),
-  badgeLabel: z.string().optional().describe("Split badge left label text"),
-  labelColor: z.string().optional().describe("Split badge label text color"),
-  splitPosition: z.number().optional().describe("Split divider position in px"),
-  statusText: z
-    .string()
-    .optional()
-    .describe("Status text (for status badge variant)"),
-  statusColor: z.string().optional().describe("Status indicator color"),
-  statusStyle: BadgeStatusStyleSchema.optional().describe(
-    "Status indicator shape style",
-  ),
-  statusPosition: StatusPositionSchema.optional().describe(
-    "Status indicator position",
-  ),
-});
-export type BadgeCardOptions = z.infer<typeof BadgeCardOptionsSchema>;
+export interface BadgeCardOptions extends BaseCardOptions {
+  generateType: string;
+  /** Badge visual variant */
+  badgeVariant?: BadgeVariant;
+  /** Badge width in px */
+  badgeWidth: number;
+  /** Badge height in px */
+  badgeHeight: number;
+  /** Automatically compute badge width */
+  badgeAutoSize?: boolean;
+  /** Icon position */
+  iconPosition: IconPosition;
+  /** Split badge left label text */
+  badgeLabel?: string;
+  /** Split badge label text color */
+  labelColor?: string;
+  /** Split divider position in px */
+  splitPosition?: number;
+  /** Status text (for status badge variant) */
+  statusText?: string;
+  /** Status indicator color */
+  statusColor?: string;
+  /** Status indicator shape style */
+  statusStyle?: BadgeStatusStyle;
+  /** Status indicator position */
+  statusPosition?: StatusPosition;
+}
 
 export const defaultBadgeOptions: BadgeCardOptions = {
   generateType: "badge",
@@ -70,8 +56,7 @@ export const defaultBadgeOptions: BadgeCardOptions = {
   verticalOffset: 0,
   horizontalOffset: 0,
   image: {
-    url:
-      "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
+    url: "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
     shape: "rounded",
     size: 70,
     show: true,
@@ -126,40 +111,31 @@ export function calculateAutoBadgeDimensions(options: BadgeCardOptions): {
   const letterSpacing = options.titleFont?.letterSpacing || 0;
 
   const titleWidth = Math.round(
-    titleText.length * (titleFontSize * 0.62) +
-      (titleText.length - 1) * letterSpacing,
+    titleText.length * (titleFontSize * 0.62) + (titleText.length - 1) * letterSpacing,
   );
 
   const hasImg = Boolean(
     options.image?.show && options.image?.url && options.iconPosition !== "none",
   );
-  const imgSize = hasImg
-    ? Math.min(options.image?.size || 70, autoHeight - 20)
-    : 0;
+  const imgSize = hasImg ? Math.min(options.image?.size || 70, autoHeight - 20) : 0;
   const imgSpacing = hasImg ? imgSize + 20 : 0;
 
   let autoWidth: number;
 
   if (variant === "split") {
     const labelText = options.badgeLabel || "LABEL";
-    const labelFontSize = Math.min(
-      Math.max(12, Math.round(titleFontSize * 0.75)),
-      32,
-    );
+    const labelFontSize = Math.min(Math.max(12, Math.round(titleFontSize * 0.75)), 32);
     const labelWidth = Math.round(labelText.length * (labelFontSize * 0.65));
     const labelColWidth = Math.max(70, labelWidth + 36);
-    autoWidth = Math.round(
-      labelColWidth + imgSpacing + titleWidth + 48 + margin * 2,
-    );
+    autoWidth = Math.round(labelColWidth + imgSpacing + titleWidth + 48 + margin * 2);
   } else if (variant === "status") {
     const statusText = options.statusText || "STATUS";
     const statusStyle = options.statusStyle || "pill";
-    const statusChipWidth = statusStyle === "pill"
-      ? Math.round(statusText.length * 8.5) + 38
-      : Math.round(statusText.length * 9) + 26;
-    autoWidth = Math.round(
-      imgSpacing + titleWidth + 24 + statusChipWidth + 36 + margin * 2,
-    );
+    const statusChipWidth =
+      statusStyle === "pill"
+        ? Math.round(statusText.length * 8.5) + 38
+        : Math.round(statusText.length * 9) + 26;
+    autoWidth = Math.round(imgSpacing + titleWidth + 24 + statusChipWidth + 36 + margin * 2);
   } else {
     autoWidth = Math.round(imgSpacing + titleWidth + 44 + margin * 2);
   }
@@ -170,15 +146,13 @@ export function calculateAutoBadgeDimensions(options: BadgeCardOptions): {
   };
 }
 
-export function generateBadge(options: CardOptions): SVGSVGElement {
+export function generateBadge(options: CardOptions): string {
   const { width, height } = getCardDimensions(options);
   const variant = options.badgeVariant || "standard";
   const margin = options.border.margin ?? 8;
   const centerY = height / 2;
 
-  const pillRadius = variant === "pill"
-    ? Math.round((height - 2 * margin) / 2)
-    : undefined;
+  const pillRadius = variant === "pill" ? Math.round((height - 2 * margin) / 2) : undefined;
 
   const { draw, radius } = createBaseSvg(
     width,
@@ -197,10 +171,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
   const hasImage = Boolean(
     options.image.show && options.image.url && options.iconPosition !== "none",
   );
-  const imgSize = Math.max(
-    14,
-    Math.min(options.image.size || 60, height - 2 * margin - 12),
-  );
+  const imgSize = Math.max(14, Math.min(options.image.size || 60, height - 2 * margin - 12));
   const imgVAlign = options.image.verticalAlign || "middle";
   let imgY = (height - imgSize) / 2;
   if (imgVAlign === "top") {
@@ -210,8 +181,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
   }
   imgY += imgOffsetY;
 
-  const titleFontSize = options.titleFont.fontSize ||
-    Math.min(Math.max(14, height * 0.32), 48);
+  const titleFontSize = options.titleFont.fontSize || Math.min(Math.max(14, height * 0.32), 48);
 
   // --------------------------------------------------------------------------
   // Variant 1: SPLIT BADGE
@@ -362,7 +332,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
       );
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -448,17 +418,13 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
         }
       }
 
-      draw
-        .rect(chipWidth, chipHeight)
-        .move(pillX, chipY)
-        .radius(chipRadius)
-        .attr({
-          fill: statusColor,
-          "fill-opacity": 0.14,
-          stroke: statusColor,
-          "stroke-width": 1.5,
-          "stroke-opacity": 0.4,
-        });
+      draw.rect(chipWidth, chipHeight).move(pillX, chipY).radius(chipRadius).attr({
+        fill: statusColor,
+        "fill-opacity": 0.14,
+        stroke: statusColor,
+        "stroke-width": 1.5,
+        "stroke-opacity": 0.4,
+      });
 
       const dotX = pillX + dotCenterOffset;
       draw
@@ -490,13 +456,20 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
           "letter-spacing": "0.5px",
         });
 
-      const availableTitleWidth = statusPosition === "right"
-        ? Math.max(40, pillX - titleStartX - 14)
-        : Math.max(40, (hasImage && options.iconPosition === "right" ? width - margin - 12 - imgSize : width - margin - 14) - titleStartX);
+      const availableTitleWidth =
+        statusPosition === "right"
+          ? Math.max(40, pillX - titleStartX - 14)
+          : Math.max(
+              40,
+              (hasImage && options.iconPosition === "right"
+                ? width - margin - 12 - imgSize
+                : width - margin - 14) - titleStartX,
+            );
       const estTitleWidth = options.title.length * (titleFontSize * 0.6);
-      const fittedTitleSize = estTitleWidth > availableTitleWidth
-        ? Math.max(12, Math.round(titleFontSize * (availableTitleWidth / estTitleWidth)))
-        : titleFontSize;
+      const fittedTitleSize =
+        estTitleWidth > availableTitleWidth
+          ? Math.max(12, Math.round(titleFontSize * (availableTitleWidth / estTitleWidth)))
+          : titleFontSize;
 
       renderTitle(
         draw,
@@ -508,7 +481,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
         "central",
       );
 
-      return draw.node as SVGSVGElement;
+      return draw.toString();
     } else {
       const dotRadius = 4.5;
       const statusFontSize = Math.max(12, Math.min(16, Math.round((height - 2 * margin) * 0.24)));
@@ -616,13 +589,20 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
           "letter-spacing": "0.5px",
         });
 
-      const availableWidth = statusPosition === "right"
-        ? Math.max(40, (dotX - dotRadius - 14) - titleStartX)
-        : Math.max(40, (hasImage && options.iconPosition === "right" ? width - margin - 12 - imgSize : width - margin - 14) - titleStartX);
+      const availableWidth =
+        statusPosition === "right"
+          ? Math.max(40, dotX - dotRadius - 14 - titleStartX)
+          : Math.max(
+              40,
+              (hasImage && options.iconPosition === "right"
+                ? width - margin - 12 - imgSize
+                : width - margin - 14) - titleStartX,
+            );
       const estTitleWidth = options.title.length * (titleFontSize * 0.6);
-      const fittedTitleSize = estTitleWidth > availableWidth
-        ? Math.max(12, Math.round(titleFontSize * (availableWidth / estTitleWidth)))
-        : titleFontSize;
+      const fittedTitleSize =
+        estTitleWidth > availableWidth
+          ? Math.max(12, Math.round(titleFontSize * (availableWidth / estTitleWidth)))
+          : titleFontSize;
 
       renderTitle(
         draw,
@@ -634,7 +614,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
         "central",
       );
 
-      return draw.node as SVGSVGElement;
+      return draw.toString();
     }
   }
 
@@ -644,14 +624,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
   if (hasImage) {
     if (options.iconPosition === "right") {
       const imgX = width - margin - 14 - imgSize + imgOffsetX;
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        imgSize,
-        imgSize,
-        "badgeLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, imgSize, imgSize, "badgeLogo");
 
       const textX = margin + 18 + textOffsetX;
       renderTitle(
@@ -665,14 +638,7 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
       );
     } else {
       const imgX = margin + 14 + imgOffsetX;
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        imgSize,
-        imgSize,
-        "badgeLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, imgSize, imgSize, "badgeLogo");
 
       const textX = margin + 14 + imgSize + 14 + textOffsetX;
       renderTitle(
@@ -697,17 +663,15 @@ export function generateBadge(options: CardOptions): SVGSVGElement {
     );
   }
 
-  return draw.node as SVGSVGElement;
+  return draw.toString();
 }
 
 export const badgeLayout: LayoutDefinition<BadgeCardOptions> = {
   id: "badge",
   name: "Badge / Shield",
-  description:
-    "Compact badge/shield format for repository status, metrics, and npm versions",
+  description: "Compact badge/shield format for repository status, metrics, and npm versions",
   category: "Shield",
   supportsDescription: false,
-  schema: BadgeCardOptionsSchema,
   defaultOptions: defaultBadgeOptions,
   getDimensions: (opts) =>
     opts.badgeAutoSize
@@ -716,8 +680,8 @@ export const badgeLayout: LayoutDefinition<BadgeCardOptions> = {
   getDimensionsLabel: (opts) =>
     opts.badgeAutoSize
       ? `Auto (${calculateAutoBadgeDimensions(opts).width} × ${
-        calculateAutoBadgeDimensions(opts).height
-      } px)`
+          calculateAutoBadgeDimensions(opts).height
+        } px)`
       : `${opts.badgeWidth || 400} × ${opts.badgeHeight || 120} px`,
   generate: generateBadge,
   fields: [
@@ -852,25 +816,16 @@ export const badgeLayout: LayoutDefinition<BadgeCardOptions> = {
   ],
   normalize: (raw, baseDefault, helpers) => {
     const validVariants = ["standard", "pill", "split", "status", "outline"];
-    const badgeVariant: BadgeVariant = validVariants.includes(
-        String(raw.badgeVariant),
-      )
+    const badgeVariant: BadgeVariant = validVariants.includes(String(raw.badgeVariant))
       ? (raw.badgeVariant as BadgeVariant)
       : "standard";
 
     const iconPosition =
-      raw.iconPosition === "right" || raw.iconPosition === "none"
-        ? raw.iconPosition
-        : "left";
-    const badgeWidth = typeof raw.badgeWidth === "number"
-      ? raw.badgeWidth
-      : baseDefault.badgeWidth;
-    const badgeHeight = typeof raw.badgeHeight === "number"
-      ? raw.badgeHeight
-      : baseDefault.badgeHeight;
-    const badgeAutoSize = typeof raw.badgeAutoSize === "boolean"
-      ? raw.badgeAutoSize
-      : false;
+      raw.iconPosition === "right" || raw.iconPosition === "none" ? raw.iconPosition : "left";
+    const badgeWidth = typeof raw.badgeWidth === "number" ? raw.badgeWidth : baseDefault.badgeWidth;
+    const badgeHeight =
+      typeof raw.badgeHeight === "number" ? raw.badgeHeight : baseDefault.badgeHeight;
+    const badgeAutoSize = typeof raw.badgeAutoSize === "boolean" ? raw.badgeAutoSize : false;
 
     return {
       ...baseDefault,
@@ -880,19 +835,13 @@ export const badgeLayout: LayoutDefinition<BadgeCardOptions> = {
       badgeWidth,
       badgeHeight,
       badgeAutoSize,
-      badgeLabel: typeof raw.badgeLabel === "string"
-        ? raw.badgeLabel
-        : baseDefault.badgeLabel,
+      badgeLabel: typeof raw.badgeLabel === "string" ? raw.badgeLabel : baseDefault.badgeLabel,
       labelColor: helpers.normalizeColor(
         raw.labelColor as string,
         baseDefault.labelColor || "#94a3b8",
       ),
-      splitPosition: typeof raw.splitPosition === "number"
-        ? raw.splitPosition
-        : 0,
-      statusText: typeof raw.statusText === "string"
-        ? raw.statusText
-        : baseDefault.statusText,
+      splitPosition: typeof raw.splitPosition === "number" ? raw.splitPosition : 0,
+      statusText: typeof raw.statusText === "string" ? raw.statusText : baseDefault.statusText,
       statusColor: helpers.normalizeColor(
         raw.statusColor as string,
         baseDefault.statusColor || "#10b981",
@@ -904,27 +853,17 @@ export const badgeLayout: LayoutDefinition<BadgeCardOptions> = {
         raw.verticalAlign === "top" || raw.verticalAlign === "bottom"
           ? raw.verticalAlign
           : "middle",
-      verticalOffset: typeof raw.verticalOffset === "number"
-        ? raw.verticalOffset
-        : 0,
-      horizontalOffset: typeof raw.horizontalOffset === "number"
-        ? raw.horizontalOffset
-        : 0,
-      background: helpers.normalizeBackground(
-        raw.background,
-        baseDefault.background,
-      ),
+      verticalOffset: typeof raw.verticalOffset === "number" ? raw.verticalOffset : 0,
+      horizontalOffset: typeof raw.horizontalOffset === "number" ? raw.horizontalOffset : 0,
+      background: helpers.normalizeBackground(raw.background, baseDefault.background),
       splitBackground: raw.splitBackground
         ? helpers.normalizeBackground(
-          raw.splitBackground,
-          baseDefault.splitBackground || baseDefault.background,
-        )
+            raw.splitBackground,
+            baseDefault.splitBackground || baseDefault.background,
+          )
         : baseDefault.splitBackground,
       border: helpers.normalizeBorder(raw.border, baseDefault.border),
-      titleFont: helpers.normalizeTitleFont(
-        raw.titleFont,
-        baseDefault.titleFont,
-      ),
+      titleFont: helpers.normalizeTitleFont(raw.titleFont, baseDefault.titleFont),
       image: helpers.normalizeImage(raw.image, baseDefault.image),
     };
   },

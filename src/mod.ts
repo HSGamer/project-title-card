@@ -1,7 +1,7 @@
 /**
  * project-title-card
  *
- * A modern, headless, Deno-native library and CLI for generating customizable
+ * A modern, headless Node.js library and CLI for generating customizable
  * SVG and PNG project title cards, banners, and badges.
  *
  * @module
@@ -17,3 +17,4 @@ export * from "./utils/fonts.ts";
 export * from "./utils/normalizer.ts";
 export * from "./utils/headless-export.ts";
 export * from "./utils/cli-parser.ts";
+export * from "./utils/url-params.ts";

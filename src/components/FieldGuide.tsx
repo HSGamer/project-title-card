@@ -6,9 +6,7 @@ interface FieldGuideProps {
   fieldKey: keyof typeof FIELD_GUIDES;
 }
 
-export const FieldGuide: FunctionalComponent<FieldGuideProps> = (
-  { fieldKey },
-) => {
+export const FieldGuide: FunctionalComponent<FieldGuideProps> = ({ fieldKey }) => {
   const guide = FIELD_GUIDES[fieldKey];
   if (!guide) return null;
 

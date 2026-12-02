@@ -16,10 +16,7 @@ interface JsonInspectorProps {
   setOptions: (fn: (prev: CardOptions) => CardOptions) => void;
 }
 
-export const JsonInspector: FunctionalComponent<JsonInspectorProps> = ({
-  options,
-  setOptions,
-}) => {
+export const JsonInspector: FunctionalComponent<JsonInspectorProps> = ({ options, setOptions }) => {
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -46,8 +43,7 @@ export const JsonInspector: FunctionalComponent<JsonInspectorProps> = ({
       setOptions(() => imported);
     } catch (err) {
       setErrorMsg(
-        "Failed to parse JSON file: " +
-          (err instanceof Error ? err.message : String(err)),
+        "Failed to parse JSON file: " + (err instanceof Error ? err.message : String(err)),
       );
     } finally {
       if (jsonFileInputRef.current) jsonFileInputRef.current.value = "";
@@ -64,9 +60,7 @@ export const JsonInspector: FunctionalComponent<JsonInspectorProps> = ({
   return (
     <div class="flex flex-col gap-3.5 w-full">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-base-content">
-          Card Configuration JSON
-        </span>
+        <span class="text-xs font-semibold text-base-content">Card Configuration JSON</span>
         <div class="flex items-center gap-1.5">
           <button
             type="button"

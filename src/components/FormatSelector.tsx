@@ -18,13 +18,9 @@ export const FormatSelector: FunctionalComponent<FormatSelectorProps> = ({
 
   const getDimensionText = (l: LayoutDefinition<any>) => {
     if (l.getDimensionsLabel) {
-      return l.getDimensionsLabel(
-        l.id === options.generateType ? options : l.defaultOptions,
-      );
+      return l.getDimensionsLabel(l.id === options.generateType ? options : l.defaultOptions);
     }
-    const dims = l.getDimensions(
-      l.id === options.generateType ? options : l.defaultOptions,
-    );
+    const dims = l.getDimensions(l.id === options.generateType ? options : l.defaultOptions);
     return `${dims.width} × ${dims.height} px`;
   };
 

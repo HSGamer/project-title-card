@@ -24,9 +24,7 @@ export interface VerticalStackResult {
  * Computes non-overlapping, decoupled vertical positions for Logo and Text in vertical-stack layouts.
  * Guarantees a minimum gap between elements and centers elements symmetrically in remaining space.
  */
-export function computeVerticalStackPositions(
-  config: VerticalStackConfig,
-): VerticalStackResult {
+export function computeVerticalStackPositions(config: VerticalStackConfig): VerticalStackResult {
   const {
     cardH,
     margin,
@@ -85,10 +83,7 @@ export function computeVerticalStackPositions(
     const logoBottom = imgY + logoH;
     const remainingH = bottomLimit - logoBottom;
     const idealTextTop = logoBottom + (remainingH - textH) / 2;
-    textTop = Math.max(
-      logoBottom + minGap,
-      Math.min(idealTextTop, bottomLimit - textH),
-    );
+    textTop = Math.max(logoBottom + minGap, Math.min(idealTextTop, bottomLimit - textH));
   } else if (imgVAlign === "top" && vAlign === "bottom") {
     imgY = topLimit;
     const logoBottom = imgY + logoH;
@@ -104,10 +99,7 @@ export function computeVerticalStackPositions(
     const textBottom = textTop + textH;
     const remainingH = bottomLimit - textBottom;
     const idealImgY = textBottom + (remainingH - logoH) / 2;
-    imgY = Math.max(
-      textBottom + minGap,
-      Math.min(idealImgY, bottomLimit - logoH),
-    );
+    imgY = Math.max(textBottom + minGap, Math.min(idealImgY, bottomLimit - logoH));
   } else if (imgVAlign === "bottom" && vAlign === "top") {
     textTop = topLimit;
     const textBottom = textTop + textH;

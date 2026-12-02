@@ -4,16 +4,20 @@ import { CardOptions } from "./types.ts";
 import { generateSVG } from "./generators/index.ts";
 import { getDefaultLayout } from "./layouts/registry.ts";
 import { downloadSVG } from "./utils/export.ts";
+import { optionsFromQuery } from "./utils/url-params.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { CardForm } from "./components/CardForm.tsx";
 import { CardPreview } from "./components/CardPreview.tsx";
 import { PngModal } from "./components/PngModal.tsx";
 
 export const App: FunctionalComponent = () => {
-  const [options, setOptions] = useState<CardOptions>(() => ({
-    ...getDefaultLayout().defaultOptions,
-  }));
-  const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
+  const [options, setOptions] = useState<CardOptions>(
+    () =>
+      optionsFromQuery(globalThis.location?.search ?? "") ?? {
+        ...getDefaultLayout().defaultOptions,
+      },
+  );
+  const [svgMarkup, setSvgMarkup] = useState<string>("");
   const [isPngModalOpen, setIsPngModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -33,10 +37,9 @@ export const App: FunctionalComponent = () => {
     setIsDark((prev) => !prev);
   };
 
-  const updatePreview = useCallback(async (currentOptions: CardOptions) => {
+  const updatePreview = useCallback((currentOptions: CardOptions) => {
     try {
-      const svg = await generateSVG(currentOptions);
-      setSvgElement(svg);
+      setSvgMarkup(generateSVG(currentOptions));
     } catch (err) {
       console.error("Failed to generate SVG preview:", err);
     }
@@ -77,10 +80,7 @@ export const App: FunctionalComponent = () => {
         {statusMessage}
       </div>
 
-      <AppHeader
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-      />
+      <AppHeader isDark={isDark} onToggleTheme={toggleTheme} />
 
       <main
         id="main-content"
@@ -93,7 +93,7 @@ export const App: FunctionalComponent = () => {
             <CardForm
               options={options}
               setOptions={setOptions}
-              svgElement={svgElement}
+              svgElement={svgMarkup}
               onReview={handleReview}
               onDownloadSVG={handleDownloadSVG}
               onOpenPNGModal={() => setIsPngModalOpen(true)}
@@ -101,7 +101,7 @@ export const App: FunctionalComponent = () => {
           </div>
           <div class="hidden lg:block w-full min-w-0 sticky-desktop-preview">
             <CardPreview
-              svgElement={svgElement}
+              svgElement={svgMarkup}
               options={options}
               onDownloadSVG={handleDownloadSVG}
               onOpenPNGModal={() => setIsPngModalOpen(true)}

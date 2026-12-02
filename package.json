@@ -1,0 +1,37 @@
+{
+  "name": "project-title-card",
+  "version": "0.1.0",
+  "description": "Headless library and CLI for generating customizable SVG and PNG project title cards, banners, and badges.",
+  "license": "MIT",
+  "bin": {
+    "project-title-card": "./dist-node/cli.js"
+  },
+  "files": [
+    "dist-node"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist-node/mod.js"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "vp check",
+    "test": "vp test",
+    "pack": "vp pack",
+    "cli": "vp pack && node dist-node/cli.js"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@tabler/icons-preact": "^3.53.0",
+    "mri": "^1.2.0",
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "@types/mri": "^1.2.0",
+    "@types/node": "^24.10.1",
+    "linkedom": "^0.18.15",
+    "vite-plus": "^1.8.0"
+  }
+}

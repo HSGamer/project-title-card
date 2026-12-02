@@ -25,10 +25,7 @@ export async function resolveImageLink(imageLink: string): Promise<string> {
 
     return canvas.toDataURL("image/png");
   } catch (error) {
-    console.warn(
-      "Failed to convert image to Data URL, using original URL:",
-      error,
-    );
+    console.warn("Failed to convert image to Data URL, using original URL:", error);
     return imageLink;
   }
 }

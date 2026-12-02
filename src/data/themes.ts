@@ -133,8 +133,7 @@ export const THEMES: Theme[] = [
     },
     titleFont: {
       color: "#22d3ee",
-      fontFamily:
-        '"JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, monospace',
+      fontFamily: '"JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, monospace',
       fontWeight: "900",
       letterSpacing: 1,
     },

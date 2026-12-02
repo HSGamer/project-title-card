@@ -19,7 +19,7 @@ import { CardPreview } from "./CardPreview.tsx";
 interface CardFormProps {
   options: CardOptions;
   setOptions: (fn: (prev: CardOptions) => CardOptions) => void;
-  svgElement?: SVGSVGElement | null;
+  svgElement: string;
   onReview?: () => void;
   onDownloadSVG?: () => void;
   onOpenPNGModal?: () => void;
@@ -48,13 +48,9 @@ export const CardForm: FunctionalComponent<CardFormProps> = ({
         ...nextDefaults,
         generateType: targetLayout.id,
         title: prev.title || nextDefaults.title,
-        description: "description" in prev
-          ? prev.description
-          : (nextDefaults as any).description,
+        description: "description" in prev ? prev.description : (nextDefaults as any).description,
         background: { ...prev.background },
-        ...(prev.splitBackground
-          ? { splitBackground: { ...prev.splitBackground } }
-          : {}),
+        ...(prev.splitBackground ? { splitBackground: { ...prev.splitBackground } } : {}),
         border: { ...prev.border },
         titleFont: {
           ...prev.titleFont,
@@ -63,9 +59,9 @@ export const CardForm: FunctionalComponent<CardFormProps> = ({
         descriptionFont:
           "descriptionFont" in prev && "descriptionFont" in nextDefaults
             ? {
-              ...prev.descriptionFont,
-              fontSize: nextDefaults.descriptionFont.fontSize,
-            }
+                ...prev.descriptionFont,
+                fontSize: nextDefaults.descriptionFont.fontSize,
+              }
             : (nextDefaults as any).descriptionFont,
         image: { ...prev.image, size: nextDefaults.image.size },
       } as CardOptions;
@@ -134,10 +130,7 @@ export const CardForm: FunctionalComponent<CardFormProps> = ({
 
       {/* Tabs: on desktop shows 3 tabs; on mobile shows 4 tabs with flex-wrap so it never overflows */}
       <div class="bg-base-200/80 p-1 rounded-xl border border-base-300 mb-4 w-full">
-        <div
-          role="tablist"
-          class="flex flex-wrap gap-1 w-full"
-        >
+        <div role="tablist" class="flex flex-wrap gap-1 w-full">
           <button
             type="button"
             role="tab"
@@ -204,7 +197,7 @@ export const CardForm: FunctionalComponent<CardFormProps> = ({
       {activeTab === "preview" && (
         <div class="lg:hidden w-full min-w-0">
           <CardPreview
-            svgElement={svgElement || null}
+            svgElement={svgElement}
             options={options}
             onBackToEdit={() => setActiveTab("visual")}
             onDownloadSVG={onDownloadSVG}
@@ -213,21 +206,14 @@ export const CardForm: FunctionalComponent<CardFormProps> = ({
         </div>
       )}
 
-      {activeTab === "json" && (
-        <JsonInspector options={options} setOptions={setOptions} />
-      )}
+      {activeTab === "json" && <JsonInspector options={options} setOptions={setOptions} />}
 
-      {activeTab === "themes" && (
-        <ThemePicker options={options} setOptions={setOptions} />
-      )}
+      {activeTab === "themes" && <ThemePicker options={options} setOptions={setOptions} />}
 
       {activeTab === "visual" && (
         <div class="flex flex-col gap-3.5">
           {/* Scalable Layout Format Combobox */}
-          <FormatSelector
-            options={options}
-            onFormatChange={handleFormatChange}
-          />
+          <FormatSelector options={options} onFormatChange={handleFormatChange} />
 
           {/* Dynamic Field Renderer handles all fields declared by the layout definition */}
           <DynamicFieldRenderer

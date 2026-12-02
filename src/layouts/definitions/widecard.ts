@@ -1,54 +1,35 @@
-import { z } from "zod";
-import {
-  BaseCardOptionsSchema,
-  CardOptions,
-  DescriptionFontConfigSchema,
-  ImagePositionSchema,
-} from "../../types.ts";
+import { BaseCardOptions, CardOptions, DescriptionFontConfig, ImagePosition } from "../../types.ts";
 import { LayoutDefinition } from "../types.ts";
 import { getStandardCardFields } from "../common-fields.ts";
 import { getCardDimensions } from "../../utils/dimensions.ts";
 import { createBaseSvg, renderPanelBackground } from "../../generators/svg-base.ts";
-import {
-  renderImage,
-  renderMultilineDescription,
-  renderTitle,
-} from "../../generators/elements.ts";
+import { renderImage, renderMultilineDescription, renderTitle } from "../../generators/elements.ts";
 import { computeVerticalStackPositions } from "../../generators/vertical-stack.ts";
 
-export const WideVariantSchema = z.enum([
-  "standard",
-  "split",
-  "centered",
-  "minimal",
-  "badge",
-]);
-export type WideVariant = z.infer<typeof WideVariantSchema>;
+export type WideVariant = "standard" | "split" | "centered" | "minimal" | "badge";
 
-export const WideCardOptionsSchema = BaseCardOptionsSchema.extend({
-  generateType: z.literal("widecard"),
-  wideVariant: WideVariantSchema.optional().describe(
-    "Wide card visual layout variant",
-  ),
-  description: z.string().describe("Card description text"),
-  descriptionFont: DescriptionFontConfigSchema,
-  imagePosition: ImagePositionSchema.describe("Logo position (left or right)"),
-});
-export type WideCardOptions = z.infer<typeof WideCardOptionsSchema>;
+export interface WideCardOptions extends BaseCardOptions {
+  generateType: string;
+  /** Wide card visual layout variant */
+  wideVariant?: WideVariant;
+  /** Card description text */
+  description: string;
+  descriptionFont: DescriptionFontConfig;
+  /** Logo position (left or right) */
+  imagePosition: ImagePosition;
+}
 
 export const defaultWideOptions: WideCardOptions = {
   generateType: "widecard",
   wideVariant: "standard",
   title: "MaskedGUI",
-  description:
-    "A modern, high-performance inventory GUI library for developers",
+  description: "A modern, high-performance inventory GUI library for developers",
   imagePosition: "left",
   verticalAlign: "middle",
   verticalOffset: 0,
   horizontalOffset: 0,
   image: {
-    url:
-      "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
+    url: "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
     shape: "rounded",
     size: 220,
     show: true,
@@ -100,19 +81,14 @@ export const defaultWideOptions: WideCardOptions = {
   },
 };
 
-export function generateWidecard(options: CardOptions): SVGSVGElement {
+export function generateWidecard(options: CardOptions): string {
   const { width, height } = getCardDimensions(options);
   const variant = options.wideVariant || "standard";
   const margin = options.border.margin ?? 10;
   const innerW = width - 2 * margin;
   const innerH = height - 2 * margin;
   const hasImage = Boolean(options.image.show && options.image.url);
-  const { draw, radius } = createBaseSvg(
-    width,
-    height,
-    options,
-    `Wide (${variant})`,
-  );
+  const { draw, radius } = createBaseSvg(width, height, options, `Wide (${variant})`);
 
   const titleFontSize = options.titleFont.fontSize || 44;
   const descFontSize = options.descriptionFont?.fontSize || 24;
@@ -130,9 +106,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
     : [];
   const numLines = descLines.length;
   const gapTitleDesc = numLines > 0 ? 18 : 0;
-  const descH = numLines > 0
-    ? (numLines - 1) * (descFontSize * lineHeight) + descFontSize
-    : 0;
+  const descH = numLines > 0 ? (numLines - 1) * (descFontSize * lineHeight) + descFontSize : 0;
   const textH = titleFontSize + (numLines > 0 ? gapTitleDesc + descH : 0);
 
   const computeTextY = (
@@ -200,11 +174,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
       .line(seamX + 1, margin, seamX + 1, height - margin)
       .stroke({ color: "#ffffff", width: 1, opacity: 0.12 });
 
-    const splitImgSize = Math.min(
-      options.image.size || 150,
-      splitW - 24,
-      innerH - 24,
-    );
+    const splitImgSize = Math.min(options.image.size || 150, splitW - 24, innerH - 24);
     const imgX = splitX + (splitW - splitImgSize) / 2 + imgOffsetX;
     const imgY = computeImgY(splitImgSize, 20, 20);
 
@@ -264,7 +234,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
       }
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -275,11 +245,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
   if (variant === "centered") {
     const centeredTitleSize = Math.min(titleFontSize, 36);
     const centeredDescSize = Math.min(descFontSize, 20);
-    const centerImgSize = Math.min(
-      options.image.size || 110,
-      innerW - 40,
-      innerH - 40,
-    );
+    const centerImgSize = Math.min(options.image.size || 110, innerW - 40, innerH - 40);
 
     const gapImgTitle = hasImage ? 18 : 0;
     const centeredTextH = centeredTitleSize + (numLines > 0 ? gapTitleDesc + descH : 0);
@@ -335,7 +301,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
       );
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -346,37 +312,20 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
     const { titleY, descY } = computeTextY(textCenterY);
 
     if (hasImage) {
-      const minImgSize = Math.min(
-        options.image.size || 160,
-        innerW - 40,
-        innerH - 20,
-      );
-      const imgX = (isRight ? width - margin - minImgSize - 35 : margin + 35) +
-        imgOffsetX;
+      const minImgSize = Math.min(options.image.size || 160, innerW - 40, innerH - 20);
+      const imgX = (isRight ? width - margin - minImgSize - 35 : margin + 35) + imgOffsetX;
       const imgY = computeImgY(minImgSize, 28, 28);
 
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        minImgSize,
-        minImgSize,
-        "wideMinLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, minImgSize, minImgSize, "wideMinLogo");
 
-      const divX = isRight
-        ? width - margin - minImgSize - 60
-        : margin + 35 + minImgSize + 25;
-      draw
-        .line(divX, margin + 25, divX, height - margin - 25)
-        .stroke({
-          color: options.border.color || "#334155",
-          width: 1.5,
-          opacity: 0.5,
-        });
+      const divX = isRight ? width - margin - minImgSize - 60 : margin + 35 + minImgSize + 25;
+      draw.line(divX, margin + 25, divX, height - margin - 25).stroke({
+        color: options.border.color || "#334155",
+        width: 1.5,
+        opacity: 0.5,
+      });
 
-      const textX =
-        (isRight ? margin + 35 : margin + 35 + minImgSize + 55) + textOffsetX;
+      const textX = (isRight ? margin + 35 : margin + 35 + minImgSize + 55) + textOffsetX;
       renderTitle(
         draw,
         options.title,
@@ -416,7 +365,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
       }
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -424,17 +373,11 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
   // --------------------------------------------------------------------------
   if (variant === "badge") {
     const isRight = options.imagePosition === "right";
-    const badgeImgSize = Math.min(
-      options.image.size || 150,
-      innerW - 40,
-      innerH - 20,
-    );
+    const badgeImgSize = Math.min(options.image.size || 150, innerW - 40, innerH - 20);
     const { titleY, descY } = computeTextY(textCenterY);
 
     if (hasImage) {
-      const imgX = (isRight
-        ? width - margin - badgeImgSize - 40
-        : margin + 40) + imgOffsetX;
+      const imgX = (isRight ? width - margin - badgeImgSize - 40 : margin + 40) + imgOffsetX;
       const imgY = computeImgY(badgeImgSize, 28, 28);
 
       renderImage(
@@ -446,8 +389,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
         "wideBadgeLogo",
       );
 
-      const textX =
-        (isRight ? margin + 50 : margin + 40 + badgeImgSize + 35) + textOffsetX;
+      const textX = (isRight ? margin + 50 : margin + 40 + badgeImgSize + 35) + textOffsetX;
       renderTitle(
         draw,
         options.title,
@@ -487,31 +429,20 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
       }
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
   // Variant 5: STANDARD
   // --------------------------------------------------------------------------
-  const stdImgSize = Math.min(
-    options.image.size || 220,
-    innerW - 40,
-    innerH - 20,
-  );
+  const stdImgSize = Math.min(options.image.size || 220, innerW - 40, innerH - 20);
   const { titleY, descY } = computeTextY(textCenterY);
 
   if (options.imagePosition === "right") {
     if (hasImage) {
       const imgX = width - margin - stdImgSize - 30 + imgOffsetX;
       const imgY = computeImgY(stdImgSize, 28, 28);
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        stdImgSize,
-        stdImgSize,
-        "wideLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, stdImgSize, stdImgSize, "wideLogo");
     }
     renderTitle(
       draw,
@@ -535,14 +466,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
     if (hasImage) {
       const imgX = margin + 30 + imgOffsetX;
       const imgY = computeImgY(stdImgSize, 28, 28);
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        stdImgSize,
-        stdImgSize,
-        "wideLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, stdImgSize, stdImgSize, "wideLogo");
 
       const textX = margin + 30 + stdImgSize + 32 + textOffsetX;
       renderTitle(
@@ -585,7 +509,7 @@ export function generateWidecard(options: CardOptions): SVGSVGElement {
     }
   }
 
-  return draw.node as SVGSVGElement;
+  return draw.toString();
 }
 
 export const wideCardLayout: LayoutDefinition<WideCardOptions> = {
@@ -595,7 +519,6 @@ export const wideCardLayout: LayoutDefinition<WideCardOptions> = {
     "Horizontal wide banner format (800x300 px) perfect for GitHub README header banners",
   category: "Banner",
   supportsDescription: true,
-  schema: WideCardOptionsSchema,
   defaultOptions: defaultWideOptions,
   getDimensions: () => ({ width: 800, height: 300 }),
   getDimensionsLabel: () => "800 × 300 px",
@@ -664,16 +587,8 @@ export const wideCardLayout: LayoutDefinition<WideCardOptions> = {
     }),
   ],
   normalize: (raw, baseDefault, helpers) => {
-    const validVariants = [
-      "standard",
-      "split",
-      "centered",
-      "minimal",
-      "badge",
-    ];
-    const wideVariant: WideVariant = validVariants.includes(
-        String(raw.wideVariant),
-      )
+    const validVariants = ["standard", "split", "centered", "minimal", "badge"];
+    const wideVariant: WideVariant = validVariants.includes(String(raw.wideVariant))
       ? (raw.wideVariant as WideVariant)
       : "standard";
     const imagePosition = raw.imagePosition === "right" ? "right" : "left";
@@ -686,34 +601,22 @@ export const wideCardLayout: LayoutDefinition<WideCardOptions> = {
       imagePosition,
       textAlign,
       title: typeof raw.title === "string" ? raw.title : baseDefault.title,
-      description: typeof raw.description === "string"
-        ? raw.description
-        : baseDefault.description,
+      description: typeof raw.description === "string" ? raw.description : baseDefault.description,
       verticalAlign:
         raw.verticalAlign === "top" || raw.verticalAlign === "bottom"
           ? raw.verticalAlign
           : "middle",
-      verticalOffset: typeof raw.verticalOffset === "number"
-        ? raw.verticalOffset
-        : 0,
-      horizontalOffset: typeof raw.horizontalOffset === "number"
-        ? raw.horizontalOffset
-        : 0,
-      background: helpers.normalizeBackground(
-        raw.background,
-        baseDefault.background,
-      ),
+      verticalOffset: typeof raw.verticalOffset === "number" ? raw.verticalOffset : 0,
+      horizontalOffset: typeof raw.horizontalOffset === "number" ? raw.horizontalOffset : 0,
+      background: helpers.normalizeBackground(raw.background, baseDefault.background),
       splitBackground: raw.splitBackground
         ? helpers.normalizeBackground(
-          raw.splitBackground,
-          baseDefault.splitBackground || baseDefault.background,
-        )
+            raw.splitBackground,
+            baseDefault.splitBackground || baseDefault.background,
+          )
         : baseDefault.splitBackground,
       border: helpers.normalizeBorder(raw.border, baseDefault.border),
-      titleFont: helpers.normalizeTitleFont(
-        raw.titleFont,
-        baseDefault.titleFont,
-      ),
+      titleFont: helpers.normalizeTitleFont(raw.titleFont, baseDefault.titleFont),
       descriptionFont: helpers.normalizeDescriptionFont(
         raw.descriptionFont,
         baseDefault.descriptionFont,

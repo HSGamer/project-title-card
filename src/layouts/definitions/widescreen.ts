@@ -1,53 +1,32 @@
-import { z } from "zod";
-import {
-  BaseCardOptionsSchema,
-  CardOptions,
-  DescriptionFontConfigSchema,
-} from "../../types.ts";
+import { BaseCardOptions, CardOptions, DescriptionFontConfig } from "../../types.ts";
 import { LayoutDefinition } from "../types.ts";
 import { getStandardCardFields } from "../common-fields.ts";
 import { getCardDimensions } from "../../utils/dimensions.ts";
 import { createBaseSvg, renderPanelBackground } from "../../generators/svg-base.ts";
-import {
-  renderImage,
-  renderMultilineDescription,
-  renderTitle,
-} from "../../generators/elements.ts";
+import { renderImage, renderMultilineDescription, renderTitle } from "../../generators/elements.ts";
 import { computeVerticalStackPositions } from "../../generators/vertical-stack.ts";
 
-export const WidescreenLayoutSchema = z.enum([
-  "split",
-  "banner",
-  "centered",
-  "hero",
-  "minimal",
-]);
-export type WidescreenLayout = z.infer<typeof WidescreenLayoutSchema>;
+export type WidescreenLayout = "split" | "banner" | "centered" | "hero" | "minimal";
 
-export const WidescreenCardOptionsSchema = BaseCardOptionsSchema.extend({
-  generateType: z.literal("widescreen"),
-  layoutStyle: WidescreenLayoutSchema.optional().describe(
-    "Widescreen card layout variant",
-  ),
-  description: z.string().describe("Card description text"),
-  descriptionFont: DescriptionFontConfigSchema,
-});
-export type WidescreenCardOptions = z.infer<
-  typeof WidescreenCardOptionsSchema
->;
+export interface WidescreenCardOptions extends BaseCardOptions {
+  generateType: string;
+  /** Widescreen card layout variant */
+  layoutStyle?: WidescreenLayout;
+  /** Card description text */
+  description: string;
+  descriptionFont: DescriptionFontConfig;
+}
 
 export const defaultWidescreenOptions: WidescreenCardOptions = {
   generateType: "widescreen",
   title: "MaskedGUI",
-  description:
-    "Fast • Lightweight • Type-Safe\nZero Dependency Inventory UI Framework",
+  description: "Fast • Lightweight • Type-Safe\nZero Dependency Inventory UI Framework",
   layoutStyle: "split",
   verticalAlign: "middle",
   verticalOffset: 0,
   horizontalOffset: 0,
   image: {
-    url:
-      "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
+    url: "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
     shape: "rounded",
     size: 240,
     show: true,
@@ -99,20 +78,13 @@ export const defaultWidescreenOptions: WidescreenCardOptions = {
   },
 };
 
-export function generateWidescreen(
-  options: CardOptions,
-): SVGSVGElement {
+export function generateWidescreen(options: CardOptions): string {
   const { width, height } = getCardDimensions(options);
   const layout = options.layoutStyle || "split";
   const margin = options.border.margin ?? 10;
   const innerW = width - 2 * margin;
   const innerH = height - 2 * margin;
-  const { draw, radius } = createBaseSvg(
-    width,
-    height,
-    options,
-    `Widescreen Banner (${layout})`,
-  );
+  const { draw, radius } = createBaseSvg(width, height, options, `Widescreen Banner (${layout})`);
 
   const hasImage = Boolean(options.image.show && options.image.url);
   const titleFontSize = options.titleFont.fontSize || 42;
@@ -131,9 +103,7 @@ export function generateWidescreen(
     : [];
   const numLines = descLines.length;
   const gapTitleDesc = numLines > 0 ? 18 : 0;
-  const descH = numLines > 0
-    ? (numLines - 1) * (descFontSize * lineHeight) + descFontSize
-    : 0;
+  const descH = numLines > 0 ? (numLines - 1) * (descFontSize * lineHeight) + descFontSize : 0;
   const textH = titleFontSize + (numLines > 0 ? gapTitleDesc + descH : 0);
 
   const computeTextY = (
@@ -171,11 +141,7 @@ export function generateWidescreen(
   // Variant 1: CENTERED
   // --------------------------------------------------------------------------
   if (layout === "centered") {
-    const centeredImgSize = Math.min(
-      options.image.size || 150,
-      innerW - 40,
-      innerH - 40,
-    );
+    const centeredImgSize = Math.min(options.image.size || 150, innerW - 40, innerH - 40);
     const gapImgTitle = hasImage ? 20 : 0;
 
     const pos = computeVerticalStackPositions({
@@ -229,20 +195,14 @@ export function generateWidescreen(
       );
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
   // Variant 2: BANNER
   // --------------------------------------------------------------------------
   if (layout === "banner") {
-    const { titleY, descY } = computeTextY(
-      textCenterY,
-      titleFontSize,
-      descFontSize,
-      36,
-      36,
-    );
+    const { titleY, descY } = computeTextY(textCenterY, titleFontSize, descFontSize, 36, 36);
 
     if (hasImage) {
       const bannerImgSize = Math.min(
@@ -281,7 +241,7 @@ export function generateWidescreen(
       );
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -372,47 +332,28 @@ export function generateWidescreen(
       }
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
   // Variant 4: MINIMAL
   // --------------------------------------------------------------------------
   if (layout === "minimal") {
-    const { titleY, descY } = computeTextY(
-      textCenterY,
-      titleFontSize,
-      descFontSize,
-      36,
-      36,
-    );
+    const { titleY, descY } = computeTextY(textCenterY, titleFontSize, descFontSize, 36, 36);
 
     if (hasImage) {
-      const minImgSize = Math.min(
-        options.image.size || 190,
-        Math.round(innerW * 0.5),
-        innerH - 30,
-      );
+      const minImgSize = Math.min(options.image.size || 190, Math.round(innerW * 0.5), innerH - 30);
       const imgX = margin + 35 + imgOffsetX;
       const imgY = computeImgY(minImgSize, 36, 36);
 
-      renderImage(
-        draw,
-        options.image,
-        { x: imgX, y: imgY },
-        minImgSize,
-        minImgSize,
-        "wsMinLogo",
-      );
+      renderImage(draw, options.image, { x: imgX, y: imgY }, minImgSize, minImgSize, "wsMinLogo");
 
       const divX = margin + 35 + minImgSize + 30;
-      draw
-        .line(divX, margin + 35, divX, height - margin - 35)
-        .stroke({
-          color: options.border.color || "#3b82f6",
-          width: 2,
-          opacity: 0.6,
-        });
+      draw.line(divX, margin + 35, divX, height - margin - 35).stroke({
+        color: options.border.color || "#3b82f6",
+        width: 2,
+        opacity: 0.6,
+      });
 
       const textX = margin + 35 + minImgSize + 60 + textOffsetX;
       renderTitle(
@@ -454,7 +395,7 @@ export function generateWidescreen(
       }
     }
 
-    return draw.node as SVGSVGElement;
+    return draw.toString();
   }
 
   // --------------------------------------------------------------------------
@@ -489,20 +430,10 @@ export function generateWidescreen(
     .line(splitX + 1, margin, splitX + 1, height - margin)
     .stroke({ color: "#ffffff", width: 1, opacity: 0.12 });
 
-  const { titleY, descY } = computeTextY(
-    textCenterY,
-    titleFontSize,
-    descFontSize,
-    36,
-    36,
-  );
+  const { titleY, descY } = computeTextY(textCenterY, titleFontSize, descFontSize, 36, 36);
 
   if (hasImage) {
-    const splitImgSize = Math.min(
-      options.image.size || 220,
-      panelWidth - 28,
-      innerH - 28,
-    );
+    const splitImgSize = Math.min(options.image.size || 220, panelWidth - 28, innerH - 28);
     const imgX = margin + (panelWidth - splitImgSize) / 2 + imgOffsetX;
     const imgY = computeImgY(splitImgSize, 28, 28);
 
@@ -557,7 +488,7 @@ export function generateWidescreen(
     }
   }
 
-  return draw.node as SVGSVGElement;
+  return draw.toString();
 }
 
 export const widescreenLayout: LayoutDefinition<WidescreenCardOptions> = {
@@ -567,7 +498,6 @@ export const widescreenLayout: LayoutDefinition<WidescreenCardOptions> = {
     "16:9 aspect ratio banner (720x405 px) suitable for presentations, video thumbnails, and hero headers",
   category: "Banner",
   supportsDescription: true,
-  schema: WidescreenCardOptionsSchema,
   defaultOptions: defaultWidescreenOptions,
   getDimensions: () => ({ width: 720, height: 405 }),
   getDimensionsLabel: () => "720 × 405 px",
@@ -626,9 +556,7 @@ export const widescreenLayout: LayoutDefinition<WidescreenCardOptions> = {
   ],
   normalize: (raw, baseDefault, helpers) => {
     const validVariants = ["split", "banner", "centered", "hero", "minimal"];
-    const layoutStyle: WidescreenLayout = validVariants.includes(
-        String(raw.layoutStyle),
-      )
+    const layoutStyle: WidescreenLayout = validVariants.includes(String(raw.layoutStyle))
       ? (raw.layoutStyle as WidescreenLayout)
       : "split";
     const textAlign = raw.textAlign === "left" ? "left" : "center";
@@ -639,34 +567,22 @@ export const widescreenLayout: LayoutDefinition<WidescreenCardOptions> = {
       layoutStyle,
       textAlign,
       title: typeof raw.title === "string" ? raw.title : baseDefault.title,
-      description: typeof raw.description === "string"
-        ? raw.description
-        : baseDefault.description,
+      description: typeof raw.description === "string" ? raw.description : baseDefault.description,
       verticalAlign:
         raw.verticalAlign === "top" || raw.verticalAlign === "bottom"
           ? raw.verticalAlign
           : "middle",
-      verticalOffset: typeof raw.verticalOffset === "number"
-        ? raw.verticalOffset
-        : 0,
-      horizontalOffset: typeof raw.horizontalOffset === "number"
-        ? raw.horizontalOffset
-        : 0,
-      background: helpers.normalizeBackground(
-        raw.background,
-        baseDefault.background,
-      ),
+      verticalOffset: typeof raw.verticalOffset === "number" ? raw.verticalOffset : 0,
+      horizontalOffset: typeof raw.horizontalOffset === "number" ? raw.horizontalOffset : 0,
+      background: helpers.normalizeBackground(raw.background, baseDefault.background),
       splitBackground: raw.splitBackground
         ? helpers.normalizeBackground(
-          raw.splitBackground,
-          baseDefault.splitBackground || baseDefault.background,
-        )
+            raw.splitBackground,
+            baseDefault.splitBackground || baseDefault.background,
+          )
         : baseDefault.splitBackground,
       border: helpers.normalizeBorder(raw.border, baseDefault.border),
-      titleFont: helpers.normalizeTitleFont(
-        raw.titleFont,
-        baseDefault.titleFont,
-      ),
+      titleFont: helpers.normalizeTitleFont(raw.titleFont, baseDefault.titleFont),
       descriptionFont: helpers.normalizeDescriptionFont(
         raw.descriptionFont,
         baseDefault.descriptionFont,

@@ -1,11 +1,13 @@
-import { SVG, Svg } from "@svgdotjs/svg.js";
-import { BackgroundConfig, CardOptions, GradientDirection } from "../types.ts";
+import { El, Svg } from "./svg-builder.ts";
+import { BackgroundConfig, BorderConfig, CardOptions, GradientDirection } from "../types.ts";
 import { getSvgFontImports, loadWebFont } from "../utils/fonts.ts";
 
-export interface BaseSvgResult {
-  draw: Svg;
-  margin: number;
-  radius: number;
+export interface Bounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius?: number;
 }
 
 /**
@@ -30,8 +32,125 @@ export function getGradientCoordinates(dir: GradientDirection): {
   }
 }
 
+/** Emits a gradient def and returns the `url(#id)` fill. */
+function gradientFill(defs: El, id: string, bg: BackgroundConfig): string {
+  const radial = bg.gradientDirection === "radial";
+  const gradient = defs
+    .element(radial ? "radialGradient" : "linearGradient")
+    .attr(
+      radial
+        ? { id, cx: "50%", cy: "50%", r: "70%" }
+        : { id, ...getGradientCoordinates(bg.gradientDirection || "to-br") },
+    );
+
+  gradient.element("stop").attr({ offset: "0%", "stop-color": bg.gradientStart });
+  if (bg.gradientMiddle) {
+    gradient.element("stop").attr({ offset: "50%", "stop-color": bg.gradientMiddle });
+  }
+  gradient.element("stop").attr({ offset: "100%", "stop-color": bg.gradientEnd });
+
+  return `url(#${id})`;
+}
+
+interface ShadowLayer {
+  dy: number;
+  blur: number;
+  opacity: number;
+  color?: string;
+}
+
+/** Drop-shadow presets; glow stacks two layers for a neon falloff. */
+function SHADOW_LAYERS(glowColor: string): Record<string, ShadowLayer[]> {
+  return {
+    subtle: [{ dy: 3, blur: 5, opacity: 0.18 }],
+    soft: [{ dy: 8, blur: 14, opacity: 0.28 }],
+    strong: [{ dy: 14, blur: 22, opacity: 0.45 }],
+    glow: [
+      { dy: 0, blur: 8, opacity: 0.85, color: glowColor },
+      { dy: 0, blur: 16, opacity: 0.45, color: glowColor },
+    ],
+  };
+}
+
+/** Emits the drop-shadow / glow filter def. */
+function shadowFilter(defs: El, border: BorderConfig): void {
+  const filter = defs.element("filter").attr({
+    id: "cardShadowFilter",
+    x: "-20%",
+    y: "-20%",
+    width: "140%",
+    height: "140%",
+  });
+
+  const glowColor = border.glowColor || border.color || "#06b6d4";
+  const layers = SHADOW_LAYERS(glowColor)[border.shadow] ?? [];
+
+  for (const layer of layers) {
+    filter.element("feDropShadow").attr({
+      dx: "0",
+      dy: layer.dy,
+      stdDeviation: layer.blur,
+      "flood-color": layer.color || "#000000",
+      "flood-opacity": layer.opacity,
+    });
+  }
+}
+
+/** Draws the background fill + optional image + overlay into `bounds`. */
+function paintBackground(
+  draw: Svg,
+  defs: El,
+  bg: BackgroundConfig,
+  bounds: Bounds,
+  opts: { clipId?: string; gradientId: string; imageLabel: string },
+): El {
+  const { x, y, width, height, radius } = bounds;
+  const clip = opts.clipId ? { "clip-path": `url(#${opts.clipId})` } : {};
+
+  const rect = draw.rect(width, height).move(x, y);
+  if (radius) rect.radius(radius);
+
+  if (bg.type === "gradient") {
+    rect.attr({ fill: gradientFill(defs, opts.gradientId, bg) });
+  } else {
+    rect.attr({ fill: bg.color || "#0f172a" });
+  }
+  if (bg.opacity !== undefined && bg.opacity < 1) {
+    rect.attr({ "fill-opacity": bg.opacity });
+  }
+
+  if (bg.type !== "image" || !bg.imageUrl) return rect;
+
+  const image = draw
+    .image(bg.imageUrl)
+    .size(width, height)
+    .move(x, y)
+    .attr({
+      ...clip,
+      preserveAspectRatio: "xMidYMid slice",
+      role: "img",
+      "aria-label": opts.imageLabel,
+    });
+  if (bg.imageOpacity !== undefined && bg.imageOpacity < 1) {
+    image.attr({ opacity: bg.imageOpacity });
+  }
+
+  if (bg.overlayColor && (bg.overlayOpacity ?? 0) > 0) {
+    const overlay = draw.rect(width, height).move(x, y);
+    if (radius) overlay.radius(radius);
+    overlay.attr({
+      fill: bg.overlayColor,
+      "fill-opacity": bg.overlayOpacity ?? 0.5,
+      ...clip,
+    });
+  }
+
+  return rect;
+}
+
 /**
- * Creates SVG base canvas with defs, background rect/image, and accessibility metadata
+ * Creates the SVG root with accessibility metadata, font imports, background,
+ * border and shadow. Returns the builder plus the geometry the layouts need.
  */
 export function createBaseSvg(
   width: number,
@@ -40,179 +159,50 @@ export function createBaseSvg(
   typeLabel: string,
   includeDesc = true,
   customRadius?: number,
-): BaseSvgResult {
+): { draw: Svg; margin: number; radius: number } {
   const margin = options.border.margin ?? 10;
-  const radius = customRadius !== undefined
-    ? customRadius
-    : options.border.radius ?? 14;
+  const radius = customRadius !== undefined ? customRadius : (options.border.radius ?? 14);
 
-  const draw: Svg = SVG().size(width, height).viewbox(0, 0, width, height);
-  draw.attr({
-    xmlns: "http://www.w3.org/2000/svg",
-    role: "img",
-    "aria-label": `${typeLabel}: ${options.title || "Untitled"}`,
-  });
-
-  // 1. Accessibility Metadata
-  if (typeof globalThis.document?.createElementNS === "function") {
-    const titleElem = globalThis.document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "title",
-    );
-    titleElem.textContent = options.title
-      ? `${typeLabel}: ${options.title}`
-      : typeLabel;
-    draw.node.appendChild(titleElem);
-
-    if (includeDesc && "description" in options && options.description) {
-      const descElem = globalThis.document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "desc",
-      );
-      descElem.textContent = options.description;
-      draw.node.appendChild(descElem);
-    }
-  }
-
-  // 2. Load Web Fonts in Browser DOM (if in browser)
-  if (
-    typeof globalThis.window !== "undefined" &&
-    typeof globalThis.document?.head?.appendChild === "function"
-  ) {
-    if (options.titleFont?.fontFamily) {
-      loadWebFont(options.titleFont.fontFamily);
-    }
-    if ("descriptionFont" in options && options.descriptionFont?.fontFamily) {
-      loadWebFont(options.descriptionFont.fontFamily);
-    }
-  }
-
-  // 3. Build Defs
-  const defs = draw.defs();
-
-  // Embed Font Imports in SVG
-  const descFont = "descriptionFont" in options
-    ? options.descriptionFont?.fontFamily
-    : undefined;
-  const svgFontStyles = getSvgFontImports(
-    options.titleFont?.fontFamily,
-    descFont,
-  );
-  if (svgFontStyles) {
-    const styleElem = defs.element("style");
-    styleElem.node.textContent = svgFontStyles;
-  }
-
-  // Background Gradient Def
-  if (options.background.type === "gradient") {
-    if (options.background.gradientDirection === "radial") {
-      const radGrad = defs.element("radialGradient").attr({
-        id: "cardBgGradient",
-        cx: "50%",
-        cy: "50%",
-        r: "70%",
-      });
-      radGrad.element("stop").attr({
-        offset: "0%",
-        "stop-color": options.background.gradientStart,
-      });
-      if (options.background.gradientMiddle) {
-        radGrad.element("stop").attr({
-          offset: "50%",
-          "stop-color": options.background.gradientMiddle,
-        });
-      }
-      radGrad.element("stop").attr({
-        offset: "100%",
-        "stop-color": options.background.gradientEnd,
-      });
-    } else {
-      const coords = getGradientCoordinates(
-        options.background.gradientDirection,
-      );
-      const linGrad = defs.element("linearGradient").attr({
-        id: "cardBgGradient",
-        ...coords,
-      });
-      linGrad.element("stop").attr({
-        offset: "0%",
-        "stop-color": options.background.gradientStart,
-      });
-      if (options.background.gradientMiddle) {
-        linGrad.element("stop").attr({
-          offset: "50%",
-          "stop-color": options.background.gradientMiddle,
-        });
-      }
-      linGrad.element("stop").attr({
-        offset: "100%",
-        "stop-color": options.background.gradientEnd,
-      });
-    }
-  }
-
-  // Shadow / Glow Filter Defs
-  if (options.border.shadow && options.border.shadow !== "none") {
-    const filter = defs.element("filter").attr({
-      id: "cardShadowFilter",
-      x: "-20%",
-      y: "-20%",
-      width: "140%",
-      height: "140%",
+  const draw = new Svg()
+    .size(width, height)
+    .viewbox(0, 0, width, height)
+    .attr({
+      xmlns: "http://www.w3.org/2000/svg",
+      role: "img",
+      "aria-label": `${typeLabel}: ${options.title || "Untitled"}`,
     });
 
-    if (options.border.shadow === "subtle") {
-      filter.element("feDropShadow").attr({
-        dx: "0",
-        dy: "3",
-        stdDeviation: "5",
-        "flood-color": "#000000",
-        "flood-opacity": "0.18",
-      });
-    } else if (options.border.shadow === "soft") {
-      filter.element("feDropShadow").attr({
-        dx: "0",
-        dy: "8",
-        stdDeviation: "14",
-        "flood-color": "#000000",
-        "flood-opacity": "0.28",
-      });
-    } else if (options.border.shadow === "strong") {
-      filter.element("feDropShadow").attr({
-        dx: "0",
-        dy: "14",
-        stdDeviation: "22",
-        "flood-color": "#000000",
-        "flood-opacity": "0.45",
-      });
-    } else if (options.border.shadow === "glow") {
-      const glowColor = options.border.glowColor || options.border.color ||
-        "#06b6d4";
-      filter.element("feDropShadow").attr({
-        dx: "0",
-        dy: "0",
-        stdDeviation: "8",
-        "flood-color": glowColor,
-        "flood-opacity": "0.85",
-      });
-      filter.element("feDropShadow").attr({
-        dx: "0",
-        dy: "0",
-        stdDeviation: "16",
-        "flood-color": glowColor,
-        "flood-opacity": "0.45",
-      });
-    }
+  // 1. Accessibility metadata
+  draw.element("title").textContent(options.title ? `${typeLabel}: ${options.title}` : typeLabel);
+  if (includeDesc && options.description) {
+    draw.element("desc").textContent(options.description);
   }
 
-  // 4. Background Rendering
+  // 2. Web fonts: load into the page when a browser is present
+  if (globalThis.window && options.titleFont?.fontFamily) {
+    loadWebFont(options.titleFont.fontFamily);
+  }
+  if (options.descriptionFont?.fontFamily) {
+    loadWebFont(options.descriptionFont.fontFamily);
+  }
+
+  // 3. Defs: font imports, gradient, shadow filter
+  const defs = draw.defs();
+  const fontStyles = getSvgFontImports(
+    options.titleFont?.fontFamily,
+    options.descriptionFont?.fontFamily,
+  );
+  if (fontStyles) defs.element("style").textContent(fontStyles);
+
+  if (options.border.shadow && options.border.shadow !== "none") {
+    shadowFilter(defs, options.border);
+  }
+
+  // 4. Background, clipped to the rounded border box
   const bgWidth = Math.max(0, width - 2 * margin);
   const bgHeight = Math.max(0, height - 2 * margin);
-
-  // Background ClipPath for custom images & overlays
   const bgClipId = `cardBgClip_${width}_${height}_${margin}_${radius}`;
-  const bgClip = defs.element("clipPath").attr("id", bgClipId);
-  bgClip.element("rect").attr({
+  defs.element("clipPath").attr("id", bgClipId).element("rect").attr({
     x: margin,
     y: margin,
     width: bgWidth,
@@ -221,79 +211,30 @@ export function createBaseSvg(
     ry: radius,
   });
 
-  // Base background rect
-  const rect = draw.rect(bgWidth, bgHeight).move(margin, margin).radius(radius);
+  const rect = paintBackground(
+    draw,
+    defs,
+    options.background,
+    { x: margin, y: margin, width: bgWidth, height: bgHeight, radius },
+    {
+      clipId: options.background.type === "image" ? bgClipId : undefined,
+      gradientId: "cardBgGradient",
+      imageLabel: "Card Background Image",
+    },
+  );
 
-  if (options.background.type === "gradient") {
-    rect.attr("fill", "url(#cardBgGradient)");
-  } else if (
-    options.background.type === "image" && options.background.imageUrl
-  ) {
-    // Underneath base fallback color
-    rect.attr("fill", options.background.color || "#0f172a");
-
-    // Render Background Image inside clip-path
-    const bgImg = draw
-      .image(options.background.imageUrl)
-      .size(bgWidth, bgHeight)
-      .move(margin, margin)
-      .attr({
-        "clip-path": `url(#${bgClipId})`,
-        preserveAspectRatio: "xMidYMid slice",
-        role: "img",
-        "aria-label": "Card Background Image",
-      });
-
-    if (
-      options.background.imageOpacity !== undefined &&
-      options.background.imageOpacity < 1
-    ) {
-      bgImg.attr("opacity", options.background.imageOpacity);
-    }
-
-    // Optional color overlay for text contrast
-    if (
-      options.background.overlayColor &&
-      (options.background.overlayOpacity ?? 0) > 0
-    ) {
-      draw
-        .rect(bgWidth, bgHeight)
-        .move(margin, margin)
-        .radius(radius)
-        .attr({
-          fill: options.background.overlayColor,
-          "fill-opacity": options.background.overlayOpacity ?? 0.5,
-          "clip-path": `url(#${bgClipId})`,
-        });
-    }
-  } else {
-    // Solid or Glass
-    rect.attr("fill", options.background.color || "#0f172a");
-  }
-
-  if (
-    options.background.opacity !== undefined && options.background.opacity < 1
-  ) {
-    rect.attr("fill-opacity", options.background.opacity);
-  }
-
-  // 5. Apply Border
+  // 5. Border + shadow
   if (options.border.style && options.border.style !== "none") {
     rect.attr({
       stroke: options.border.color || "#334155",
       "stroke-width": options.border.width ?? 2,
     });
-
-    if (options.border.style === "dashed") {
-      rect.attr("stroke-dasharray", "8,6");
-    } else if (options.border.style === "dotted") {
-      rect.attr("stroke-dasharray", "3,3");
-    }
+    if (options.border.style === "dashed") rect.attr("stroke-dasharray", "8,6");
+    if (options.border.style === "dotted") rect.attr("stroke-dasharray", "3,3");
   } else {
     rect.attr("stroke", "none");
   }
 
-  // 6. Apply Shadow Filter
   if (options.border.shadow && options.border.shadow !== "none") {
     rect.attr("filter", "url(#cardShadowFilter)");
   }
@@ -301,110 +242,18 @@ export function createBaseSvg(
   return { draw, margin, radius };
 }
 
-/**
- * Renders a full background (solid, gradient, glass, or image) into a panel/sub-region of the SVG canvas.
- */
+/** Renders a background (solid, gradient, glass or image) into a panel region. */
 export function renderPanelBackground(
   draw: Svg,
   bg: BackgroundConfig | undefined,
-  bounds: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    radius?: number;
-  },
+  bounds: Bounds,
   clipId?: string,
   idPrefix = "panelBg",
 ): void {
   if (!bg) return;
-  const defs = draw.defs();
-  const { x, y, width, height, radius } = bounds;
-
-  let fillValue = bg.color || "#0b1329";
-
-  if (bg.type === "gradient") {
-    const gradId = `${idPrefix}_grad_${Math.floor(x)}_${Math.floor(y)}`;
-    if (bg.gradientDirection === "radial") {
-      const radGrad = defs.element("radialGradient").attr({
-        id: gradId,
-        cx: "50%",
-        cy: "50%",
-        r: "70%",
-      });
-      radGrad.element("stop").attr({
-        offset: "0%",
-        "stop-color": bg.gradientStart,
-      });
-      if (bg.gradientMiddle) {
-        radGrad.element("stop").attr({
-          offset: "50%",
-          "stop-color": bg.gradientMiddle,
-        });
-      }
-      radGrad.element("stop").attr({
-        offset: "100%",
-        "stop-color": bg.gradientEnd,
-      });
-    } else {
-      const coords = getGradientCoordinates(bg.gradientDirection || "to-br");
-      const linGrad = defs.element("linearGradient").attr({
-        id: gradId,
-        ...coords,
-      });
-      linGrad.element("stop").attr({
-        offset: "0%",
-        "stop-color": bg.gradientStart,
-      });
-      if (bg.gradientMiddle) {
-        linGrad.element("stop").attr({
-          offset: "50%",
-          "stop-color": bg.gradientMiddle,
-        });
-      }
-      linGrad.element("stop").attr({
-        offset: "100%",
-        "stop-color": bg.gradientEnd,
-      });
-    }
-    fillValue = `url(#${gradId})`;
-  }
-
-  const bgRect = draw.rect(width, height).move(x, y);
-  if (radius) bgRect.radius(radius);
-  bgRect.attr({
-    fill: fillValue,
-    ...(clipId ? { "clip-path": `url(#${clipId})` } : {}),
+  paintBackground(draw, draw.defs(), bg, bounds, {
+    clipId,
+    gradientId: `${idPrefix}_grad_${Math.floor(bounds.x)}_${Math.floor(bounds.y)}`,
+    imageLabel: "Panel Background Image",
   });
-
-  if (bg.opacity !== undefined && bg.opacity < 1) {
-    bgRect.attr("fill-opacity", bg.opacity);
-  }
-
-  if (bg.type === "image" && bg.imageUrl) {
-    const bgImg = draw
-      .image(bg.imageUrl)
-      .size(width, height)
-      .move(x, y)
-      .attr({
-        ...(clipId ? { "clip-path": `url(#${clipId})` } : {}),
-        preserveAspectRatio: "xMidYMid slice",
-        role: "img",
-        "aria-label": "Panel Background Image",
-      });
-
-    if (bg.imageOpacity !== undefined && bg.imageOpacity < 1) {
-      bgImg.attr("opacity", bg.imageOpacity);
-    }
-
-    if (bg.overlayColor && (bg.overlayOpacity ?? 0) > 0) {
-      const overlay = draw.rect(width, height).move(x, y);
-      if (radius) overlay.radius(radius);
-      overlay.attr({
-        fill: bg.overlayColor,
-        "fill-opacity": bg.overlayOpacity ?? 0.5,
-        ...(clipId ? { "clip-path": `url(#${clipId})` } : {}),
-      });
-    }
-  }
 }

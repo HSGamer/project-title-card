@@ -1,19 +1,12 @@
 import { FunctionalComponent } from "preact";
-import {
-  IconBrandGithub,
-  IconMoon,
-  IconSun,
-} from "@tabler/icons-preact";
+import { IconBrandGithub, IconMoon, IconSun } from "@tabler/icons-preact";
 
 interface AppHeaderProps {
   isDark: boolean;
   onToggleTheme: () => void;
 }
 
-export const AppHeader: FunctionalComponent<AppHeaderProps> = ({
-  isDark,
-  onToggleTheme,
-}) => {
+export const AppHeader: FunctionalComponent<AppHeaderProps> = ({ isDark, onToggleTheme }) => {
   return (
     <header class="navbar bg-base-100 border-b border-base-300 sticky top-0 z-40 px-3 sm:px-4 lg:px-8 shadow-xs min-h-[52px] w-full max-w-full">
       <div class="flex-1 flex items-center gap-1.5 sm:gap-2 min-w-0 mr-2">
@@ -37,9 +30,11 @@ export const AppHeader: FunctionalComponent<AppHeaderProps> = ({
             onClick={onToggleTheme}
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {isDark
-              ? <IconSun size={17} class="text-warning" />
-              : <IconMoon size={17} class="text-base-content/80" />}
+            {isDark ? (
+              <IconSun size={17} class="text-warning" />
+            ) : (
+              <IconMoon size={17} class="text-base-content/80" />
+            )}
           </button>
         </div>
 

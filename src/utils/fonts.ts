@@ -3,14 +3,7 @@
 export interface FontOption {
   label: string;
   value: string;
-  category?:
-    | "Sans-Serif"
-    | "Serif"
-    | "Monospace"
-    | "Display"
-    | "Handwriting"
-    | "System"
-    | "Local";
+  category?: "Sans-Serif" | "Serif" | "Monospace" | "Display" | "Handwriting" | "System" | "Local";
   isGoogleFont?: boolean;
 }
 
@@ -304,8 +297,7 @@ export const POPULAR_GOOGLE_FONTS: FontOption[] = [
 export const SYSTEM_FONTS: FontOption[] = [
   {
     label: "System Sans-Serif (Native UI)",
-    value:
-      'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    value: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     category: "System",
   },
   {
@@ -345,10 +337,7 @@ export const SYSTEM_FONTS: FontOption[] = [
   },
 ];
 
-export const DEFAULT_FONT_OPTIONS: FontOption[] = [
-  ...SYSTEM_FONTS,
-  ...POPULAR_GOOGLE_FONTS,
-];
+export const DEFAULT_FONT_OPTIONS: FontOption[] = [...SYSTEM_FONTS, ...POPULAR_GOOGLE_FONTS];
 
 // In-memory registry of loaded web fonts to prevent duplicate link tags
 const loadedFontsSet = new Set<string>();
@@ -394,16 +383,13 @@ export function loadWebFont(fontFamily: string): void {
 
   try {
     const formattedName = primaryName.replace(/\s+/g, "+");
-    const linkId = `google-font-${
-      primaryName.toLowerCase().replace(/[^a-z0-9]/g, "-")
-    }`;
+    const linkId = `google-font-${primaryName.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 
     if (!document.getElementById(linkId)) {
       const link = document.createElement("link");
       link.id = linkId;
       link.rel = "stylesheet";
-      link.href =
-        `https://fonts.googleapis.com/css2?family=${formattedName}:ital,wght@0,300..900;1,300..900&display=swap`;
+      link.href = `https://fonts.googleapis.com/css2?family=${formattedName}:ital,wght@0,300..900;1,300..900&display=swap`;
       document.head.appendChild(link);
     }
   } catch (err) {
@@ -414,9 +400,7 @@ export function loadWebFont(fontFamily: string): void {
 /**
  * Generates SVG @import CSS rules for embedding web fonts directly into SVG <defs><style>
  */
-export function getSvgFontImports(
-  ...fontFamilies: (string | undefined)[]
-): string {
+export function getSvgFontImports(...fontFamilies: (string | undefined)[]): string {
   const primaryNames = new Set<string>();
   for (const font of fontFamilies) {
     if (!font) continue;
@@ -460,14 +444,12 @@ export async function querySystemFonts(): Promise<FontOption[]> {
   // Check Local Font Access API support
   const nav = window as unknown as {
     queryLocalFonts?: () => Promise<
-      Array<
-        {
-          family: string;
-          fullName: string;
-          postscriptName: string;
-          style: string;
-        }
-      >
+      Array<{
+        family: string;
+        fullName: string;
+        postscriptName: string;
+        style: string;
+      }>
     >;
   };
 
@@ -491,9 +473,7 @@ export async function querySystemFonts(): Promise<FontOption[]> {
       }
     }
 
-    return Array.from(uniqueFamilies.values()).sort((a, b) =>
-      a.label.localeCompare(b.label)
-    );
+    return Array.from(uniqueFamilies.values()).sort((a, b) => a.label.localeCompare(b.label));
   } catch (err) {
     if (err instanceof Error && err.name === "NotAllowedError") {
       throw new Error("Permission to access local system fonts was denied.");

@@ -13,9 +13,7 @@ export interface CommonFieldOptions {
   defaultImageSize?: number;
 }
 
-export function getTitleAndContentFields(
-  supportsDescription: boolean = true,
-): LayoutField[] {
+export function getTitleAndContentFields(supportsDescription: boolean = true): LayoutField[] {
   const fields: LayoutField[] = [
     {
       key: "title",
@@ -76,9 +74,7 @@ export function createBackgroundFields(
       swatches: COLOR_SWATCHES,
       visibleIf: (opts) =>
         isParentVisible(opts) &&
-        (opts[prefix]?.type === "solid" ||
-          opts[prefix]?.type === "glass" ||
-          !opts[prefix]?.type),
+        (opts[prefix]?.type === "solid" || opts[prefix]?.type === "glass" || !opts[prefix]?.type),
     },
     // Gradient Direction
     {
@@ -93,8 +89,7 @@ export function createBackgroundFields(
         { label: "↙ Diag L", value: "to-bl" },
         { label: "◉ Radial", value: "radial" },
       ],
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "gradient",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "gradient",
     },
     // Gradient Stops
     {
@@ -104,8 +99,7 @@ export function createBackgroundFields(
       group: groupName,
       fallback: prefix === "splitBackground" ? "#0b1329" : "#ea580c",
       swatches: COLOR_SWATCHES,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "gradient",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "gradient",
     },
     {
       key: `${prefix}.gradientMiddle`,
@@ -114,8 +108,7 @@ export function createBackgroundFields(
       group: groupName,
       fallback: "#db2777",
       swatches: COLOR_SWATCHES,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "gradient",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "gradient",
     },
     {
       key: `${prefix}.gradientEnd`,
@@ -124,8 +117,7 @@ export function createBackgroundFields(
       group: groupName,
       fallback: prefix === "splitBackground" ? "#1e293b" : "#7c3aed",
       swatches: COLOR_SWATCHES,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "gradient",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "gradient",
     },
     // Image Background Controls
     {
@@ -136,8 +128,7 @@ export function createBackgroundFields(
       placeholder: "Paste image URL or upload...",
       allowUpload: true,
       allowClear: true,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "image",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "image",
     },
     {
       key: `${prefix}.imageOpacity`,
@@ -149,8 +140,7 @@ export function createBackgroundFields(
       unit: "%",
       quickValues: [0.3, 0.5, 0.75, 1.0],
       group: groupName,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "image",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "image",
     },
     {
       key: `${prefix}.overlayColor`,
@@ -159,8 +149,7 @@ export function createBackgroundFields(
       group: groupName,
       fallback: "#0f172a",
       swatches: COLOR_SWATCHES,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "image",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "image",
     },
     {
       key: `${prefix}.overlayOpacity`,
@@ -172,8 +161,7 @@ export function createBackgroundFields(
       unit: "%",
       quickValues: [0, 0.25, 0.5, 0.75],
       group: groupName,
-      visibleIf: (opts) =>
-        isParentVisible(opts) && opts[prefix]?.type === "image",
+      visibleIf: (opts) => isParentVisible(opts) && opts[prefix]?.type === "image",
     },
     // Global Opacity
     {
@@ -191,27 +179,18 @@ export function createBackgroundFields(
   ];
 }
 
-export function getBackgroundFields(
-  isSplitPredicate?: (opts: any) => boolean,
-): LayoutField[] {
-  const isSplit = isSplitPredicate || ((opts: any) =>
-    (opts.generateType === "card" && opts.cardVariant === "split") ||
-    (opts.generateType === "widecard" && opts.wideVariant === "split") ||
-    (opts.generateType === "widescreen" && opts.layoutStyle === "split") ||
-    (opts.generateType === "badge" && opts.badgeVariant === "split"));
+export function getBackgroundFields(isSplitPredicate?: (opts: any) => boolean): LayoutField[] {
+  const isSplit =
+    isSplitPredicate ||
+    ((opts: any) =>
+      (opts.generateType === "card" && opts.cardVariant === "split") ||
+      (opts.generateType === "widecard" && opts.wideVariant === "split") ||
+      (opts.generateType === "widescreen" && opts.layoutStyle === "split") ||
+      (opts.generateType === "badge" && opts.badgeVariant === "split"));
 
   return [
-    ...createBackgroundFields(
-      "background",
-      "Background & Fills",
-      "Background ",
-    ),
-    ...createBackgroundFields(
-      "splitBackground",
-      "Split Panel Background",
-      "Split Panel ",
-      isSplit,
-    ),
+    ...createBackgroundFields("background", "Background & Fills", "Background "),
+    ...createBackgroundFields("splitBackground", "Split Panel Background", "Split Panel ", isSplit),
   ];
 }
 
@@ -295,9 +274,7 @@ export function getBorderFields(): LayoutField[] {
   ];
 }
 
-export function getTypographyFields(
-  supportsDescription: boolean = true,
-): LayoutField[] {
+export function getTypographyFields(supportsDescription: boolean = true): LayoutField[] {
   const fontOptions = FONT_FAMILY_OPTIONS.map((f) => ({
     label: f.label,
     value: f.value,

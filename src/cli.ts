@@ -1,29 +1,20 @@
-#!/usr/bin/env -S deno run --allow-read --allow-write --allow-net
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { CardOptions } from "./types.ts";
 import { THEMES } from "./data/themes.ts";
 import { normalizeCardOptions } from "./utils/normalizer.ts";
-import {
-  generatePNGBuffer,
-  generateSVGString,
-  writeCardToFile,
-} from "./utils/headless-export.ts";
+import { generatePNGBuffer, generateSVGString, writeCardToFile } from "./utils/headless-export.ts";
 import { generateHelpMessage, parseCliArgs } from "./utils/cli-parser.ts";
 import { getAllLayouts, getDefaultLayout, getLayout } from "./layouts/registry.ts";
 
 function listFormats() {
   console.log("\nAvailable Card Layout Formats:\n");
-  console.log(
-    "ID".padEnd(16) +
-      "Name".padEnd(22) +
-      "Description",
-  );
+  console.log("ID".padEnd(16) + "Name".padEnd(22) + "Description");
   console.log("-".repeat(78));
   for (const l of getAllLayouts()) {
-    console.log(
-      l.id.padEnd(16) +
-        l.name.padEnd(22) +
-        l.description,
-    );
+    console.log(l.id.padEnd(16) + l.name.padEnd(22) + l.description);
   }
   console.log("");
 }
@@ -50,22 +41,11 @@ function listThemes() {
   console.log("");
 }
 
-async function readStdin(): Promise<string> {
-  const decoder = new TextDecoder();
-  let result = "";
-  const buf = new Uint8Array(1024);
-  while (true) {
-    const n = await Deno.stdin.read(buf);
-    if (n === null || n === 0) break;
-    result += decoder.decode(buf.subarray(0, n));
-  }
-  return result;
+function readStdin(): string {
+  return readFileSync(0, "utf8");
 }
 
-function deepMerge<T extends Record<string, any>>(
-  target: T,
-  source: Record<string, any>,
-): T {
+function deepMerge<T extends Record<string, any>>(target: T, source: Record<string, any>): T {
   const result: any = { ...target };
   for (const key of Object.keys(source)) {
     const val = source[key];
@@ -86,7 +66,7 @@ function deepMerge<T extends Record<string, any>>(
   return result;
 }
 
-export async function main(args: string[] = Deno.args): Promise<void> {
+export async function main(args: string[] = process.argv.slice(2)): Promise<void> {
   const { controlFlags, cardOverrides } = parseCliArgs(args);
 
   if (controlFlags.help) {
@@ -121,12 +101,12 @@ export async function main(args: string[] = Deno.args): Promise<void> {
           "Error parsing JSON from stdin:",
           err instanceof Error ? err.message : String(err),
         );
-        Deno.exit(1);
+        process.exit(1);
       }
     }
   } else if (controlFlags.input) {
     try {
-      const content = await Deno.readTextFile(controlFlags.input);
+      const content = await readFile(controlFlags.input, "utf8");
       const parsed = JSON.parse(content);
       options = normalizeCardOptions(parsed);
     } catch (err) {
@@ -134,7 +114,7 @@ export async function main(args: string[] = Deno.args): Promise<void> {
         `Error reading input JSON file "${controlFlags.input}":`,
         err instanceof Error ? err.message : String(err),
       );
-      Deno.exit(1);
+      process.exit(1);
     }
   } else if (controlFlags.theme) {
     const themeId = controlFlags.theme;
@@ -142,14 +122,10 @@ export async function main(args: string[] = Deno.args): Promise<void> {
     if (theme) {
       options = deepMerge(options, {
         background: theme.background,
-        ...(theme.splitBackground
-          ? { splitBackground: theme.splitBackground }
-          : {}),
+        ...(theme.splitBackground ? { splitBackground: theme.splitBackground } : {}),
         border: theme.border,
         titleFont: theme.titleFont,
-        ...("descriptionFont" in options
-          ? { descriptionFont: theme.descriptionFont }
-          : {}),
+        ...("descriptionFont" in options ? { descriptionFont: theme.descriptionFont } : {}),
         ...(theme.image ? { image: theme.image } : {}),
       });
     } else {
@@ -160,33 +136,23 @@ export async function main(args: string[] = Deno.args): Promise<void> {
   }
 
   // 2. Format override if base wasn't already initialized for it
-  if (
-    cardOverrides.generateType &&
-    cardOverrides.generateType !== options.generateType
-  ) {
+  if (cardOverrides.generateType && cardOverrides.generateType !== options.generateType) {
     const targetLayout = getLayout(cardOverrides.generateType as string);
-    options = deepMerge({ ...targetLayout.defaultOptions }, {
-      title: options.title,
-      background: options.background,
-      border: options.border,
-      titleFont: options.titleFont,
-      image: options.image,
-    });
+    options = deepMerge(
+      { ...targetLayout.defaultOptions },
+      {
+        title: options.title,
+        background: options.background,
+        border: options.border,
+        titleFont: options.titleFont,
+        image: options.image,
+      },
+    );
   }
 
   // 3. Deep merge all schema-mapped CLI flags
   const merged = deepMerge(options, cardOverrides);
   options = normalizeCardOptions(merged);
-
-  // Validate normalized output against layout schema
-  const layout = getLayout(options.generateType);
-  const validation = layout.schema.safeParse(options);
-  if (!validation.success) {
-    console.warn(
-      "Warning: Card options validation issues:",
-      validation.error.format(),
-    );
-  }
 
   // 4. Output handling
   if (controlFlags.stdout) {
@@ -195,9 +161,7 @@ export async function main(args: string[] = Deno.args): Promise<void> {
     return;
   }
 
-  const isPng = Boolean(
-    controlFlags.png || controlFlags.output?.toLowerCase().endsWith(".png"),
-  );
+  const isPng = Boolean(controlFlags.png || controlFlags.output?.toLowerCase().endsWith(".png"));
   const defaultOutput = isPng ? "title-card.png" : "title-card.svg";
   const outputPath = controlFlags.output || defaultOutput;
   const scale = controlFlags.scale || 1;
@@ -205,10 +169,8 @@ export async function main(args: string[] = Deno.args): Promise<void> {
   try {
     if (isPng) {
       const pngBuffer = generatePNGBuffer(options, scale);
-      await Deno.writeFile(outputPath, pngBuffer);
-      console.log(
-        `Successfully generated PNG title card -> ${outputPath} (scale: ${scale}x)`,
-      );
+      await writeFile(outputPath, pngBuffer);
+      console.log(`Successfully generated PNG title card -> ${outputPath} (scale: ${scale}x)`);
     } else {
       await writeCardToFile(options, outputPath, scale);
       console.log(`Successfully generated SVG title card -> ${outputPath}`);
@@ -218,10 +180,10 @@ export async function main(args: string[] = Deno.args): Promise<void> {
       "Failed to generate title card:",
       err instanceof Error ? err.message : String(err),
     );
-    Deno.exit(1);
+    process.exit(1);
   }
 }
 
-if (import.meta.main) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   await main();
 }

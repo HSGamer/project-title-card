@@ -1,11 +1,11 @@
-import { assertEquals, assertExists } from "jsr:@std/assert";
+import { deepStrictEqual as assertEquals, ok as assertExists } from "node:assert";
+import { test } from "vite-plus/test";
 import {
   calculateAutoBadgeDimensions,
   defaultBadgeOptions,
   defaultStandardOptions,
   defaultWideOptions,
   defaultWidescreenOptions,
-  ensureHeadlessDOM,
   generateSVG,
   getAllLayouts,
   getCardDimensions,
@@ -17,11 +17,12 @@ import {
   normalizeCardOptions,
   registerLayout,
 } from "../src/mod.ts";
+import { svgNode } from "./dom.ts";
 
+/** Renders a layout and exposes the markup as a queryable element. */
+const renderSvg = (opts: any) => svgNode(generateSVG(opts));
 
-ensureHeadlessDOM();
-
-Deno.test("Layout Registry - default layouts registered", () => {
+test("Layout Registry - default layouts registered", () => {
   const layouts = getAllLayouts();
   assertEquals(layouts.length >= 4, true);
 
@@ -35,7 +36,7 @@ Deno.test("Layout Registry - default layouts registered", () => {
   assertEquals(defaultLayout.id, "card");
 });
 
-Deno.test("Layout Registry - getLayout and hasLayout", () => {
+test("Layout Registry - getLayout and hasLayout", () => {
   assertEquals(hasLayout("card"), true);
   assertEquals(hasLayout("widecard"), true);
   assertEquals(hasLayout("widescreen"), true);
@@ -56,7 +57,7 @@ Deno.test("Layout Registry - getLayout and hasLayout", () => {
   assertEquals((badgeLayout.fields?.length || 0) >= 8, true);
 });
 
-Deno.test("Layout Dimensions - computed correctly", () => {
+test("Layout Dimensions - computed correctly", () => {
   const cardDims = getCardDimensions(defaultStandardOptions);
   assertEquals(cardDims.width, 400);
   assertEquals(cardDims.height, 600);
@@ -77,7 +78,7 @@ Deno.test("Layout Dimensions - computed correctly", () => {
   assertEquals(badgeDims.height, 120);
 });
 
-Deno.test("Extensible Layout System - registering a custom layout with declarative fields", () => {
+test("Extensible Layout System - registering a custom layout with declarative fields", () => {
   const customId = "custom_test_banner";
 
   registerLayout({
@@ -155,16 +156,12 @@ Deno.test("Extensible Layout System - registering a custom layout with declarati
         type: "boolean",
       },
     ],
-    schema: {} as any,
     getDimensions: () => ({ width: 500, height: 250 }),
     getDimensionsLabel: () => "500 × 250 px",
-    generate: (opts) => {
-      const svg = globalThis.document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("width", "500");
-      svg.setAttribute("height", "250");
-      svg.setAttribute("data-custom", opts.customVariant || "none");
-      return svg;
-    },
+    generate: (opts) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="250" data-custom="${
+        opts.customVariant || "none"
+      }"></svg>`,
   });
 
   assertEquals(hasLayout(customId), true);
@@ -183,35 +180,35 @@ Deno.test("Extensible Layout System - registering a custom layout with declarati
   assertEquals(normalized.generateType, customId);
   assertEquals(normalized.title, "Custom Banner Title");
 
-  const generated = generateSVG(normalized);
+  const generated = renderSvg(normalized);
   assertExists(generated);
   assertEquals(generated.getAttribute("width"), "500");
   assertEquals(generated.getAttribute("height"), "250");
 });
 
-Deno.test("SVG Generation - standard formats produce SVGs", () => {
-  const cardSvg = generateSVG(defaultStandardOptions);
+test("SVG Generation - standard formats produce SVGs", () => {
+  const cardSvg = renderSvg(defaultStandardOptions);
   assertExists(cardSvg);
   assertEquals(cardSvg.tagName.toLowerCase(), "svg");
 
-  const wideSvg = generateSVG(defaultWideOptions);
+  const wideSvg = renderSvg(defaultWideOptions);
   assertExists(wideSvg);
   assertEquals(wideSvg.tagName.toLowerCase(), "svg");
 
-  const wsSvg = generateSVG(defaultWidescreenOptions);
+  const wsSvg = renderSvg(defaultWidescreenOptions);
   assertExists(wsSvg);
   assertEquals(wsSvg.tagName.toLowerCase(), "svg");
 
-  const badgeSvg = generateSVG(defaultBadgeOptions);
+  const badgeSvg = renderSvg(defaultBadgeOptions);
   assertExists(badgeSvg);
   assertEquals(badgeSvg.tagName.toLowerCase(), "svg");
 });
 
-Deno.test("Content Vertical Alignment - top, middle, and bottom shift positions correctly", () => {
+test("Content Vertical Alignment - top, middle, and bottom shift positions correctly", () => {
   // 1. Wide Card Format
-  const wideTopSvg = generateSVG({ ...defaultWideOptions, verticalAlign: "top" });
-  const wideMidSvg = generateSVG({ ...defaultWideOptions, verticalAlign: "middle" });
-  const wideBotSvg = generateSVG({ ...defaultWideOptions, verticalAlign: "bottom" });
+  const wideTopSvg = renderSvg({ ...defaultWideOptions, verticalAlign: "top" });
+  const wideMidSvg = renderSvg({ ...defaultWideOptions, verticalAlign: "middle" });
+  const wideBotSvg = renderSvg({ ...defaultWideOptions, verticalAlign: "bottom" });
 
   const getFirstTextY = (svg: SVGSVGElement) => {
     const text = svg.querySelector("text");
@@ -223,35 +220,59 @@ Deno.test("Content Vertical Alignment - top, middle, and bottom shift positions 
   const wideMidY = getFirstTextY(wideMidSvg);
   const wideBotY = getFirstTextY(wideBotSvg);
 
-  assertEquals(wideTopY < wideMidY, true, `Top Y (${wideTopY}) should be less than Middle Y (${wideMidY})`);
-  assertEquals(wideMidY < wideBotY, true, `Middle Y (${wideMidY}) should be less than Bottom Y (${wideBotY})`);
+  assertEquals(
+    wideTopY < wideMidY,
+    true,
+    `Top Y (${wideTopY}) should be less than Middle Y (${wideMidY})`,
+  );
+  assertEquals(
+    wideMidY < wideBotY,
+    true,
+    `Middle Y (${wideMidY}) should be less than Bottom Y (${wideBotY})`,
+  );
 
   // 2. Widescreen Format
-  const wsTopSvg = generateSVG({ ...defaultWidescreenOptions, verticalAlign: "top" });
-  const wsMidSvg = generateSVG({ ...defaultWidescreenOptions, verticalAlign: "middle" });
-  const wsBotSvg = generateSVG({ ...defaultWidescreenOptions, verticalAlign: "bottom" });
+  const wsTopSvg = renderSvg({ ...defaultWidescreenOptions, verticalAlign: "top" });
+  const wsMidSvg = renderSvg({ ...defaultWidescreenOptions, verticalAlign: "middle" });
+  const wsBotSvg = renderSvg({ ...defaultWidescreenOptions, verticalAlign: "bottom" });
 
   const wsTopY = getFirstTextY(wsTopSvg);
   const wsMidY = getFirstTextY(wsMidSvg);
   const wsBotY = getFirstTextY(wsBotSvg);
 
-  assertEquals(wsTopY < wsMidY, true, `Widescreen Top Y (${wsTopY}) should be less than Middle Y (${wsMidY})`);
-  assertEquals(wsMidY < wsBotY, true, `Widescreen Middle Y (${wsMidY}) should be less than Bottom Y (${wsBotY})`);
+  assertEquals(
+    wsTopY < wsMidY,
+    true,
+    `Widescreen Top Y (${wsTopY}) should be less than Middle Y (${wsMidY})`,
+  );
+  assertEquals(
+    wsMidY < wsBotY,
+    true,
+    `Widescreen Middle Y (${wsMidY}) should be less than Bottom Y (${wsBotY})`,
+  );
 
   // 3. Portrait Card Format
-  const cardTopSvg = generateSVG({ ...defaultStandardOptions, verticalAlign: "top" });
-  const cardMidSvg = generateSVG({ ...defaultStandardOptions, verticalAlign: "middle" });
-  const cardBotSvg = generateSVG({ ...defaultStandardOptions, verticalAlign: "bottom" });
+  const cardTopSvg = renderSvg({ ...defaultStandardOptions, verticalAlign: "top" });
+  const cardMidSvg = renderSvg({ ...defaultStandardOptions, verticalAlign: "middle" });
+  const cardBotSvg = renderSvg({ ...defaultStandardOptions, verticalAlign: "bottom" });
 
   const cardTopY = getFirstTextY(cardTopSvg);
   const cardMidY = getFirstTextY(cardMidSvg);
   const cardBotY = getFirstTextY(cardBotSvg);
 
-  assertEquals(cardTopY < cardMidY, true, `Card Top Y (${cardTopY}) should be less than Middle Y (${cardMidY})`);
-  assertEquals(cardMidY < cardBotY, true, `Card Middle Y (${cardMidY}) should be less than Bottom Y (${cardBotY})`);
+  assertEquals(
+    cardTopY < cardMidY,
+    true,
+    `Card Top Y (${cardTopY}) should be less than Middle Y (${cardMidY})`,
+  );
+  assertEquals(
+    cardMidY < cardBotY,
+    true,
+    `Card Middle Y (${cardMidY}) should be less than Bottom Y (${cardBotY})`,
+  );
 });
 
-Deno.test("Split Panel Background - supports full background customizations (gradient, solid)", () => {
+test("Split Panel Background - supports full background customizations (gradient, solid)", () => {
   const wideSplitOptions = normalizeCardOptions({
     generateType: "widecard",
     wideVariant: "split",
@@ -264,7 +285,7 @@ Deno.test("Split Panel Background - supports full background customizations (gra
     },
   });
 
-  const svg = generateSVG(wideSplitOptions);
+  const svg = renderSvg(wideSplitOptions);
   assertExists(svg);
   assertEquals(svg.tagName.toLowerCase(), "svg");
   const svgStr = svg.outerHTML || (svg as any).innerHTML || "";
@@ -272,9 +293,9 @@ Deno.test("Split Panel Background - supports full background customizations (gra
   assertEquals(svgStr.includes("wideSplitBg"), true);
 });
 
-Deno.test("Split Variants - properly splits logo and text elements", () => {
+test("Split Variants - properly splits logo and text elements", () => {
   // 1. Widescreen Split Layout
-  const wsSplitSvg = generateSVG(
+  const wsSplitSvg = renderSvg(
     normalizeCardOptions({
       generateType: "widescreen",
       layoutStyle: "split",
@@ -291,10 +312,14 @@ Deno.test("Split Variants - properly splits logo and text elements", () => {
   const wsImgX = parseFloat(wsImg.getAttribute("x") || "0");
   const wsTextX = parseFloat(wsText.getAttribute("x") || "0");
   // Logo is on the left split panel, text is on the right main panel (x > imgX + imgSize)
-  assertEquals(wsTextX > wsImgX + 180, true, "Widescreen text should be situated to the right of the split panel");
+  assertEquals(
+    wsTextX > wsImgX + 180,
+    true,
+    "Widescreen text should be situated to the right of the split panel",
+  );
 
   // 2. Widecard Split Layout
-  const wideSplitSvg = generateSVG(
+  const wideSplitSvg = renderSvg(
     normalizeCardOptions({
       generateType: "widecard",
       wideVariant: "split",
@@ -310,10 +335,14 @@ Deno.test("Split Variants - properly splits logo and text elements", () => {
   assertExists(wideText, "Title text should exist");
   const wideImgX = parseFloat(wideImg.getAttribute("x") || "0");
   const wideTextX = parseFloat(wideText.getAttribute("x") || "0");
-  assertEquals(wideTextX > wideImgX + 150, true, "Widecard text should be situated to the right of the split panel");
+  assertEquals(
+    wideTextX > wideImgX + 150,
+    true,
+    "Widecard text should be situated to the right of the split panel",
+  );
 
   // 3. Portrait Card Split Layout (Top / Bottom split)
-  const cardSplitSvg = generateSVG(
+  const cardSplitSvg = renderSvg(
     normalizeCardOptions({
       generateType: "card",
       cardVariant: "split",
@@ -329,7 +358,9 @@ Deno.test("Split Variants - properly splits logo and text elements", () => {
   assertExists(cardText, "Title text should exist");
   const cardImgY = parseFloat(cardImg.getAttribute("y") || "0");
   const cardTextY = parseFloat(cardText.getAttribute("y") || "0");
-  assertEquals(cardTextY > cardImgY + 160, true, "Card text should be situated below the top split panel");
+  assertEquals(
+    cardTextY > cardImgY + 160,
+    true,
+    "Card text should be situated below the top split panel",
+  );
 });
-
-

@@ -1,5 +1,4 @@
 import { ComponentType } from "preact";
-import { z } from "zod";
 import {
   BackgroundConfig,
   BaseCardOptions,
@@ -21,7 +20,10 @@ export interface NormalizerHelpers {
   normalizeBackground: (rawBg: any, fallback: BackgroundConfig) => BackgroundConfig;
   normalizeBorder: (rawBorder: any, fallback: BorderConfig) => BorderConfig;
   normalizeTitleFont: (rawTitle: any, fallback: TitleFontConfig) => TitleFontConfig;
-  normalizeDescriptionFont: (rawDesc: any, fallback: DescriptionFontConfig) => DescriptionFontConfig;
+  normalizeDescriptionFont: (
+    rawDesc: any,
+    fallback: DescriptionFontConfig,
+  ) => DescriptionFontConfig;
   normalizeImage: (rawImage: any, fallback: ImageConfig) => ImageConfig;
 }
 
@@ -146,9 +148,6 @@ export interface LayoutDefinition<TOptions extends BaseCardOptions = BaseCardOpt
   /** Declarative list of layout fields automatically rendered by the dynamic field renderer */
   fields?: LayoutField[];
 
-  /** Zod validation schema for this layout's options */
-  schema: z.ZodType<TOptions>;
-
   /** Default options when this layout format is selected */
   defaultOptions: TOptions;
 
@@ -158,8 +157,8 @@ export interface LayoutDefinition<TOptions extends BaseCardOptions = BaseCardOpt
   /** Optional custom dimension label (e.g. for dynamic auto-sized badges) */
   getDimensionsLabel?: (options: TOptions) => string;
 
-  /** SVG rendering generator function */
-  generate: (options: TOptions) => SVGSVGElement;
+  /** Renders the layout to an SVG string (used by the browser preview and the CLI) */
+  generate: (options: TOptions) => string;
 
   /** Optional custom normalizer for layout-specific properties */
   normalize?: (

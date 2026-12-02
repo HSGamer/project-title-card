@@ -9,20 +9,14 @@ interface ThemePickerProps {
   setOptions: (fn: (prev: CardOptions) => CardOptions) => void;
 }
 
-export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({
-  options,
-  setOptions,
-}) => {
+export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({ options, setOptions }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
-  const [lastAppliedThemeId, setLastAppliedThemeId] = useState<string | null>(
-    null,
-  );
+  const [lastAppliedThemeId, setLastAppliedThemeId] = useState<string | null>(null);
 
   const categories = ["All", ...Array.from(new Set(THEMES.map((t) => t.category)))];
 
-  const filteredThemes = selectedCategory === "All"
-    ? THEMES
-    : THEMES.filter((t) => t.category === selectedCategory);
+  const filteredThemes =
+    selectedCategory === "All" ? THEMES : THEMES.filter((t) => t.category === selectedCategory);
 
   const handleApplyTheme = (theme: Theme) => {
     setLastAppliedThemeId(theme.id);
@@ -30,9 +24,7 @@ export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({
       return {
         ...prev,
         background: { ...theme.background },
-        ...(theme.splitBackground
-          ? { splitBackground: { ...theme.splitBackground } }
-          : {}),
+        ...(theme.splitBackground ? { splitBackground: { ...theme.splitBackground } } : {}),
         border: { ...theme.border },
         titleFont: {
           ...prev.titleFont,
@@ -41,21 +33,21 @@ export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({
         },
         ...(prev.descriptionFont
           ? {
-            descriptionFont: {
-              ...prev.descriptionFont,
-              ...theme.descriptionFont,
-              fontSize: prev.descriptionFont.fontSize,
-            },
-          }
+              descriptionFont: {
+                ...prev.descriptionFont,
+                ...theme.descriptionFont,
+                fontSize: prev.descriptionFont.fontSize,
+              },
+            }
           : {}),
         ...(theme.image && prev.image
           ? {
-            image: {
-              ...prev.image,
-              ...theme.image,
-              size: prev.image.size,
-            },
-          }
+              image: {
+                ...prev.image,
+                ...theme.image,
+                size: prev.image.size,
+              },
+            }
           : {}),
       } as CardOptions;
     });
@@ -69,18 +61,17 @@ export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({
         "to-br": "to bottom right",
         "to-b": "to bottom",
         "to-bl": "to bottom left",
-        "radial": "circle at center",
+        radial: "circle at center",
       };
       const dir = dirMap[bg.gradientDirection] || "to bottom right";
-      const stops = [
-        bg.gradientStart,
-        bg.gradientMiddle,
-        bg.gradientEnd,
-      ].filter(Boolean).join(", ");
+      const stops = [bg.gradientStart, bg.gradientMiddle, bg.gradientEnd]
+        .filter(Boolean)
+        .join(", ");
       return {
-        background: bg.gradientDirection === "radial"
-          ? `radial-gradient(${dir}, ${stops})`
-          : `linear-gradient(${dir}, ${stops})`,
+        background:
+          bg.gradientDirection === "radial"
+            ? `radial-gradient(${dir}, ${stops})`
+            : `linear-gradient(${dir}, ${stops})`,
       };
     }
     return { backgroundColor: bg.color };
@@ -109,7 +100,8 @@ export const ThemePicker: FunctionalComponent<ThemePickerProps> = ({
       {/* Theme Cards Grid */}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
         {filteredThemes.map((theme) => {
-          const isApplied = lastAppliedThemeId === theme.id ||
+          const isApplied =
+            lastAppliedThemeId === theme.id ||
             (options.background.color === theme.background.color &&
               options.border.color === theme.border.color);
 

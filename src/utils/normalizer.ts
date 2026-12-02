@@ -34,10 +34,7 @@ const NAMED_COLORS: Record<string, string> = {
   transparent: "transparent",
 };
 
-export function normalizeColor(
-  colorStr: string | undefined,
-  fallback: string,
-): string {
+export function normalizeColor(colorStr: string | undefined, fallback: string): string {
   if (!colorStr) return fallback;
   const clean = colorStr.trim().toLowerCase();
   if (NAMED_COLORS[clean]) {
@@ -62,10 +59,7 @@ export function parseFontWeight(
   return fallback;
 }
 
-export function parseFontFamily(
-  familyStr: string | undefined,
-  fallback: string,
-): string {
+export function parseFontFamily(familyStr: string | undefined, fallback: string): string {
   if (!familyStr) return fallback;
   const clean = familyStr.replace(/;/g, "").trim();
   const lower = clean.toLowerCase();
@@ -80,8 +74,10 @@ export function parseFontFamily(
     return '"JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, monospace';
   }
   if (
-    lower.includes("courier") || lower.includes("consolas") ||
-    lower.includes("menlo") || lower.includes("monaco")
+    lower.includes("courier") ||
+    lower.includes("consolas") ||
+    lower.includes("menlo") ||
+    lower.includes("monaco")
   ) {
     return 'Menlo, Monaco, Consolas, "Courier New", monospace';
   }
@@ -91,10 +87,7 @@ export function parseFontFamily(
   if (lower.includes("georgia") || lower.includes("serif")) {
     return 'Georgia, "Times New Roman", Times, serif';
   }
-  if (
-    lower.includes("verdana") || lower.includes("geneva") ||
-    lower.includes("tahoma")
-  ) {
+  if (lower.includes("verdana") || lower.includes("geneva") || lower.includes("tahoma")) {
     return "Verdana, Geneva, Tahoma, sans-serif";
   }
   if (lower.includes("montserrat")) {
@@ -112,57 +105,47 @@ export function parseFontFamily(
   return clean;
 }
 
-export function normalizeBackground(
-  rawBg: any,
-  fallback: BackgroundConfig,
-): BackgroundConfig {
+export function normalizeBackground(rawBg: any, fallback: BackgroundConfig): BackgroundConfig {
   if (!rawBg || typeof rawBg !== "object") return { ...fallback };
 
   const bgType: BackgroundType =
-    rawBg.type === "solid" || rawBg.type === "gradient" ||
-      rawBg.type === "glass" || rawBg.type === "image"
+    rawBg.type === "solid" ||
+    rawBg.type === "gradient" ||
+    rawBg.type === "glass" ||
+    rawBg.type === "image"
       ? rawBg.type
       : fallback.type;
 
-  const bgColor = typeof rawBg.color === "string"
-    ? normalizeColor(rawBg.color, fallback.color)
-    : fallback.color;
+  const bgColor =
+    typeof rawBg.color === "string" ? normalizeColor(rawBg.color, fallback.color) : fallback.color;
 
-  const gradStart = typeof rawBg.gradientStart === "string"
-    ? rawBg.gradientStart
-    : fallback.gradientStart;
+  const gradStart =
+    typeof rawBg.gradientStart === "string" ? rawBg.gradientStart : fallback.gradientStart;
 
-  const gradEnd = typeof rawBg.gradientEnd === "string"
-    ? rawBg.gradientEnd
-    : fallback.gradientEnd;
+  const gradEnd = typeof rawBg.gradientEnd === "string" ? rawBg.gradientEnd : fallback.gradientEnd;
 
-  const gradMiddle = typeof rawBg.gradientMiddle === "string"
-    ? rawBg.gradientMiddle
-    : fallback.gradientMiddle;
+  const gradMiddle =
+    typeof rawBg.gradientMiddle === "string" ? rawBg.gradientMiddle : fallback.gradientMiddle;
 
-  const gradDir: GradientDirection = rawBg.gradientDirection === "to-r" ||
-      rawBg.gradientDirection === "to-b" ||
-      rawBg.gradientDirection === "to-bl" ||
-      rawBg.gradientDirection === "radial"
-    ? rawBg.gradientDirection
-    : fallback.gradientDirection;
+  const gradDir: GradientDirection =
+    rawBg.gradientDirection === "to-r" ||
+    rawBg.gradientDirection === "to-b" ||
+    rawBg.gradientDirection === "to-bl" ||
+    rawBg.gradientDirection === "radial"
+      ? rawBg.gradientDirection
+      : fallback.gradientDirection;
 
-  const bgOpacity = typeof rawBg.opacity === "number"
-    ? rawBg.opacity
-    : fallback.opacity;
+  const bgOpacity = typeof rawBg.opacity === "number" ? rawBg.opacity : fallback.opacity;
 
-  const bgImageUrl = typeof rawBg.imageUrl === "string"
-    ? rawBg.imageUrl
-    : fallback.imageUrl;
-  const bgImageOpacity = typeof rawBg.imageOpacity === "number"
-    ? rawBg.imageOpacity
-    : fallback.imageOpacity ?? 1;
-  const bgOverlayColor = typeof rawBg.overlayColor === "string"
-    ? rawBg.overlayColor
-    : fallback.overlayColor;
-  const bgOverlayOpacity = typeof rawBg.overlayOpacity === "number"
-    ? rawBg.overlayOpacity
-    : fallback.overlayOpacity ?? 0.5;
+  const bgImageUrl = typeof rawBg.imageUrl === "string" ? rawBg.imageUrl : fallback.imageUrl;
+  const bgImageOpacity =
+    typeof rawBg.imageOpacity === "number" ? rawBg.imageOpacity : (fallback.imageOpacity ?? 1);
+  const bgOverlayColor =
+    typeof rawBg.overlayColor === "string" ? rawBg.overlayColor : fallback.overlayColor;
+  const bgOverlayOpacity =
+    typeof rawBg.overlayOpacity === "number"
+      ? rawBg.overlayOpacity
+      : (fallback.overlayOpacity ?? 0.5);
 
   return {
     type: bgType,
@@ -179,44 +162,37 @@ export function normalizeBackground(
   };
 }
 
-export function normalizeBorder(
-  rawBorder: any,
-  fallback: BorderConfig,
-): BorderConfig {
+export function normalizeBorder(rawBorder: any, fallback: BorderConfig): BorderConfig {
   if (!rawBorder || typeof rawBorder !== "object") return { ...fallback };
 
-  const borderColor = typeof rawBorder.color === "string"
-    ? normalizeColor(rawBorder.color, fallback.color)
-    : fallback.color;
+  const borderColor =
+    typeof rawBorder.color === "string"
+      ? normalizeColor(rawBorder.color, fallback.color)
+      : fallback.color;
 
-  const borderWidth = typeof rawBorder.width === "number"
-    ? rawBorder.width
-    : fallback.width;
+  const borderWidth = typeof rawBorder.width === "number" ? rawBorder.width : fallback.width;
 
   const borderStyle: BorderStyle =
-    rawBorder.style === "dashed" || rawBorder.style === "dotted" ||
-      rawBorder.style === "none"
+    rawBorder.style === "dashed" || rawBorder.style === "dotted" || rawBorder.style === "none"
       ? rawBorder.style
       : fallback.style;
 
-  const borderRadius = typeof rawBorder.radius === "number"
-    ? rawBorder.radius
-    : fallback.radius;
+  const borderRadius = typeof rawBorder.radius === "number" ? rawBorder.radius : fallback.radius;
 
-  const borderMargin = typeof rawBorder.margin === "number"
-    ? rawBorder.margin
-    : fallback.margin;
+  const borderMargin = typeof rawBorder.margin === "number" ? rawBorder.margin : fallback.margin;
 
-  const shadow: ShadowEffect = rawBorder.shadow === "none" ||
-      rawBorder.shadow === "subtle" ||
-      rawBorder.shadow === "strong" ||
-      rawBorder.shadow === "glow"
-    ? rawBorder.shadow
-    : fallback.shadow;
+  const shadow: ShadowEffect =
+    rawBorder.shadow === "none" ||
+    rawBorder.shadow === "subtle" ||
+    rawBorder.shadow === "strong" ||
+    rawBorder.shadow === "glow"
+      ? rawBorder.shadow
+      : fallback.shadow;
 
-  const glowColor = typeof rawBorder.glowColor === "string"
-    ? rawBorder.glowColor
-    : borderColor || fallback.glowColor;
+  const glowColor =
+    typeof rawBorder.glowColor === "string"
+      ? rawBorder.glowColor
+      : borderColor || fallback.glowColor;
 
   return {
     color: borderColor,
@@ -229,34 +205,29 @@ export function normalizeBorder(
   };
 }
 
-export function normalizeTitleFont(
-  rawTitle: any,
-  fallback: TitleFontConfig,
-): TitleFontConfig {
+export function normalizeTitleFont(rawTitle: any, fallback: TitleFontConfig): TitleFontConfig {
   if (!rawTitle || typeof rawTitle !== "object") return { ...fallback };
 
-  const color = typeof rawTitle.color === "string"
-    ? normalizeColor(rawTitle.color, fallback.color)
-    : fallback.color;
+  const color =
+    typeof rawTitle.color === "string"
+      ? normalizeColor(rawTitle.color, fallback.color)
+      : fallback.color;
 
-  const fontFamily = typeof rawTitle.fontFamily === "string"
-    ? parseFontFamily(rawTitle.fontFamily, fallback.fontFamily)
-    : fallback.fontFamily;
+  const fontFamily =
+    typeof rawTitle.fontFamily === "string"
+      ? parseFontFamily(rawTitle.fontFamily, fallback.fontFamily)
+      : fallback.fontFamily;
 
-  const fontWeight: TitleFontWeight =
-    ["400", "500", "600", "700", "800", "900"].includes(
-        String(rawTitle.fontWeight),
-      )
-      ? (rawTitle.fontWeight as TitleFontWeight)
-      : fallback.fontWeight;
+  const fontWeight: TitleFontWeight = ["400", "500", "600", "700", "800", "900"].includes(
+    String(rawTitle.fontWeight),
+  )
+    ? (rawTitle.fontWeight as TitleFontWeight)
+    : fallback.fontWeight;
 
-  const fontSize = typeof rawTitle.fontSize === "number"
-    ? rawTitle.fontSize
-    : fallback.fontSize;
+  const fontSize = typeof rawTitle.fontSize === "number" ? rawTitle.fontSize : fallback.fontSize;
 
-  const letterSpacing = typeof rawTitle.letterSpacing === "number"
-    ? rawTitle.letterSpacing
-    : fallback.letterSpacing;
+  const letterSpacing =
+    typeof rawTitle.letterSpacing === "number" ? rawTitle.letterSpacing : fallback.letterSpacing;
 
   const uppercase = Boolean(rawTitle.uppercase ?? fallback.uppercase);
 
@@ -276,30 +247,28 @@ export function normalizeDescriptionFont(
 ): DescriptionFontConfig {
   if (!rawDesc || typeof rawDesc !== "object") return { ...fallback };
 
-  const color = typeof rawDesc.color === "string"
-    ? normalizeColor(rawDesc.color, fallback.color)
-    : fallback.color;
+  const color =
+    typeof rawDesc.color === "string"
+      ? normalizeColor(rawDesc.color, fallback.color)
+      : fallback.color;
 
-  const fontFamily = typeof rawDesc.fontFamily === "string"
-    ? parseFontFamily(rawDesc.fontFamily, fallback.fontFamily)
-    : fallback.fontFamily;
+  const fontFamily =
+    typeof rawDesc.fontFamily === "string"
+      ? parseFontFamily(rawDesc.fontFamily, fallback.fontFamily)
+      : fallback.fontFamily;
 
-  const fontWeight: DescriptionFontWeight =
-    ["300", "400", "500", "600", "700"].includes(String(rawDesc.fontWeight))
-      ? (rawDesc.fontWeight as DescriptionFontWeight)
-      : fallback.fontWeight;
+  const fontWeight: DescriptionFontWeight = ["300", "400", "500", "600", "700"].includes(
+    String(rawDesc.fontWeight),
+  )
+    ? (rawDesc.fontWeight as DescriptionFontWeight)
+    : fallback.fontWeight;
 
-  const fontSize = typeof rawDesc.fontSize === "number"
-    ? rawDesc.fontSize
-    : fallback.fontSize;
+  const fontSize = typeof rawDesc.fontSize === "number" ? rawDesc.fontSize : fallback.fontSize;
 
-  const lineHeight = typeof rawDesc.lineHeight === "number"
-    ? rawDesc.lineHeight
-    : fallback.lineHeight;
+  const lineHeight =
+    typeof rawDesc.lineHeight === "number" ? rawDesc.lineHeight : fallback.lineHeight;
 
-  const opacity = typeof rawDesc.opacity === "number"
-    ? rawDesc.opacity
-    : fallback.opacity;
+  const opacity = typeof rawDesc.opacity === "number" ? rawDesc.opacity : fallback.opacity;
 
   return {
     color,
@@ -311,39 +280,35 @@ export function normalizeDescriptionFont(
   };
 }
 
-export function normalizeImage(
-  rawImage: any,
-  fallback: ImageConfig,
-): ImageConfig {
+export function normalizeImage(rawImage: any, fallback: ImageConfig): ImageConfig {
   if (!rawImage || typeof rawImage !== "object") return { ...fallback };
 
   const url = typeof rawImage.url === "string" ? rawImage.url : fallback.url;
 
   const shape: ImageShape =
-    rawImage.shape === "original" || rawImage.shape === "circle"
-      ? rawImage.shape
-      : fallback.shape;
+    rawImage.shape === "original" || rawImage.shape === "circle" ? rawImage.shape : fallback.shape;
 
   const size = typeof rawImage.size === "number" ? rawImage.size : fallback.size;
 
-  const show = rawImage.show !== undefined
-    ? Boolean(rawImage.show)
-    : Boolean(url && url.trim());
+  const show = rawImage.show !== undefined ? Boolean(rawImage.show) : Boolean(url && url.trim());
 
   const rawImgVAlign = String(rawImage.verticalAlign || "").toLowerCase();
-  const verticalAlign: VerticalAlign = rawImgVAlign === "top"
-    ? "top"
-    : rawImgVAlign === "bottom"
-    ? "bottom"
-    : fallback.verticalAlign || "middle";
+  const verticalAlign: VerticalAlign =
+    rawImgVAlign === "top"
+      ? "top"
+      : rawImgVAlign === "bottom"
+        ? "bottom"
+        : fallback.verticalAlign || "middle";
 
-  const verticalOffset = typeof rawImage.verticalOffset === "number"
-    ? rawImage.verticalOffset
-    : fallback.verticalOffset || 0;
+  const verticalOffset =
+    typeof rawImage.verticalOffset === "number"
+      ? rawImage.verticalOffset
+      : fallback.verticalOffset || 0;
 
-  const horizontalOffset = typeof rawImage.horizontalOffset === "number"
-    ? rawImage.horizontalOffset
-    : fallback.horizontalOffset || 0;
+  const horizontalOffset =
+    typeof rawImage.horizontalOffset === "number"
+      ? rawImage.horizontalOffset
+      : fallback.horizontalOffset || 0;
 
   return {
     url,
@@ -378,9 +343,7 @@ export function normalizeCardOptions(raw: unknown): CardOptions {
   }
 
   const rawObj = raw as Record<string, unknown>;
-  const format = typeof rawObj.generateType === "string"
-    ? rawObj.generateType
-    : defaultLayout.id;
+  const format = typeof rawObj.generateType === "string" ? rawObj.generateType : defaultLayout.id;
 
   const layout = getLayout(format);
   const baseDefault = { ...layout.defaultOptions };
@@ -391,16 +354,19 @@ export function normalizeCardOptions(raw: unknown): CardOptions {
 
   // Generic fallback normalization
   const title = typeof rawObj.title === "string" ? rawObj.title : baseDefault.title;
-  const description = typeof rawObj.description === "string"
-    ? rawObj.description
-    : (baseDefault as any).description || "";
+  const description =
+    typeof rawObj.description === "string"
+      ? rawObj.description
+      : (baseDefault as any).description || "";
 
-  const verticalAlign = rawObj.verticalAlign === "top" || rawObj.verticalAlign === "bottom"
-    ? rawObj.verticalAlign
-    : "middle";
+  const verticalAlign =
+    rawObj.verticalAlign === "top" || rawObj.verticalAlign === "bottom"
+      ? rawObj.verticalAlign
+      : "middle";
 
   const verticalOffset = typeof rawObj.verticalOffset === "number" ? rawObj.verticalOffset : 0;
-  const horizontalOffset = typeof rawObj.horizontalOffset === "number" ? rawObj.horizontalOffset : 0;
+  const horizontalOffset =
+    typeof rawObj.horizontalOffset === "number" ? rawObj.horizontalOffset : 0;
 
   return {
     ...baseDefault,

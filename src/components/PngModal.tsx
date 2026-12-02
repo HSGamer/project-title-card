@@ -11,9 +11,7 @@ interface PngModalProps {
   options: CardOptions;
 }
 
-export const PngModal: FunctionalComponent<PngModalProps> = (
-  { opened, onClose, options },
-) => {
+export const PngModal: FunctionalComponent<PngModalProps> = ({ opened, onClose, options }) => {
   const [scale, setScale] = useState<number>(100);
   const [filename, setFilename] = useState<string>("card.png");
   const [loading, setLoading] = useState(false);
@@ -66,9 +64,7 @@ export const PngModal: FunctionalComponent<PngModalProps> = (
 
           <div class="flex flex-col gap-1.5 w-full">
             <div class="flex justify-between items-center min-h-[26px]">
-              <label class="text-xs font-semibold text-base-content">
-                Scale Percentage
-              </label>
+              <label class="text-xs font-semibold text-base-content">Scale Percentage</label>
               <div class="flex items-center gap-1">
                 <input
                   type="number"
@@ -88,9 +84,7 @@ export const PngModal: FunctionalComponent<PngModalProps> = (
                   class="input input-bordered input-xs w-16 text-right font-mono font-semibold text-xs px-1.5 py-0.5 rounded-md focus:input-primary"
                   aria-label="Manual scale percentage"
                 />
-                <span class="text-[11px] font-mono text-base-content/60 select-none">
-                  %
-                </span>
+                <span class="text-[11px] font-mono text-base-content/60 select-none">%</span>
               </div>
             </div>
 
@@ -134,11 +128,7 @@ export const PngModal: FunctionalComponent<PngModalProps> = (
         </div>
 
         <div class="modal-action flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
-          <button
-            type="button"
-            class="btn btn-sm btn-ghost w-full sm:w-auto"
-            onClick={onClose}
-          >
+          <button type="button" class="btn btn-sm btn-ghost w-full sm:w-auto" onClick={onClose}>
             Cancel
           </button>
           <button
@@ -153,7 +143,9 @@ export const PngModal: FunctionalComponent<PngModalProps> = (
         </div>
       </div>
       <form method="dialog" class="modal-backdrop">
-        <button type="button" onClick={onClose}>close</button>
+        <button type="button" onClick={onClose}>
+          close
+        </button>
       </form>
     </dialog>
   );

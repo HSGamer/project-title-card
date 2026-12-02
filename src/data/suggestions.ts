@@ -16,8 +16,7 @@ export interface GradientPalette {
 export const FONT_FAMILY_OPTIONS = [
   {
     label: "Modern Sans (Inter / System)",
-    value:
-      'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    value: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   },
   { label: "Clean Verdana", value: "Verdana, Geneva, Tahoma, sans-serif" },
   {
@@ -176,8 +175,7 @@ export const DESCRIPTION_SUGGESTIONS: SuggestionChip[] = [
 export const LOGO_SUGGESTIONS: SuggestionChip[] = [
   {
     label: "MaskedGUI",
-    value:
-      "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
+    value: "https://raw.githubusercontent.com/BetterGUI-MC/MaskedGUI/master/.github/image/logo.svg",
   },
   {
     label: "React",
@@ -204,13 +202,11 @@ export const FIELD_GUIDES = {
   },
   badgeWidth: {
     title: "Badge Width",
-    content:
-      "Custom badge width in pixels (100 to 2000 px). SVG viewBox dynamically adapts.",
+    content: "Custom badge width in pixels (100 to 2000 px). SVG viewBox dynamically adapts.",
   },
   badgeHeight: {
     title: "Badge Height",
-    content:
-      "Custom badge height in pixels (40 to 1000 px). Logo and text dynamically scale.",
+    content: "Custom badge height in pixels (40 to 1000 px). Logo and text dynamically scale.",
   },
   title: {
     title: "Card Title",

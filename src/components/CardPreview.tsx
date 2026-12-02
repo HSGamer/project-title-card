@@ -17,7 +17,7 @@ import { CardOptions } from "../types.ts";
 import { getCardDimensionsLabel } from "../utils/dimensions.ts";
 
 interface CardPreviewProps {
-  svgElement: SVGSVGElement | null;
+  svgElement: string;
   options: CardOptions;
   onBackToEdit?: () => void;
   onDownloadSVG?: () => void;
@@ -39,12 +39,7 @@ export const CardPreview: FunctionalComponent<CardPreviewProps> = ({
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.innerHTML = "";
-      if (svgElement) {
-        containerRef.current.appendChild(svgElement.cloneNode(true));
-      }
-    }
+    if (containerRef.current) containerRef.current.innerHTML = svgElement;
   }, [svgElement]);
 
   const dimensionsLabel = getCardDimensionsLabel(options);
@@ -56,8 +51,7 @@ export const CardPreview: FunctionalComponent<CardPreviewProps> = ({
   const handleCopySVG = async () => {
     if (!svgElement) return;
     try {
-      const svgString = new XMLSerializer().serializeToString(svgElement);
-      await navigator.clipboard.writeText(svgString);
+      await navigator.clipboard.writeText(svgElement);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (_err) {
@@ -132,9 +126,7 @@ export const CardPreview: FunctionalComponent<CardPreviewProps> = ({
             <button
               type="button"
               class={`join-item btn btn-xs px-2 ${
-                backdrop === "dark"
-                  ? "btn-active btn-primary shadow-xs"
-                  : "btn-ghost bg-base-200"
+                backdrop === "dark" ? "btn-active btn-primary shadow-xs" : "btn-ghost bg-base-200"
               }`}
               onClick={() => setBackdrop("dark")}
               aria-label="Dark background"
@@ -146,9 +138,7 @@ export const CardPreview: FunctionalComponent<CardPreviewProps> = ({
             <button
               type="button"
               class={`join-item btn btn-xs px-2 ${
-                backdrop === "light"
-                  ? "btn-active btn-primary shadow-xs"
-                  : "btn-ghost bg-base-200"
+                backdrop === "light" ? "btn-active btn-primary shadow-xs" : "btn-ghost bg-base-200"
               }`}
               onClick={() => setBackdrop("light")}
               aria-label="Light background"

@@ -27,13 +27,9 @@ async function resolveAllImages(options: CardOptions): Promise<CardOptions> {
   } as CardOptions;
 }
 
-export async function downloadSVG(
-  options: CardOptions,
-  filename = "card.svg",
-): Promise<void> {
+export async function downloadSVG(options: CardOptions, filename = "card.svg"): Promise<void> {
   const optionsWithResolvedImages = await resolveAllImages(options);
-  const svg = generateSVG(optionsWithResolvedImages);
-  const svgData = new XMLSerializer().serializeToString(svg);
+  const svgData = generateSVG(optionsWithResolvedImages);
   const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
 
@@ -49,23 +45,19 @@ export async function downloadPNG(
   resizePercentage: number,
   filename = "card.png",
 ): Promise<void> {
-  if (
-    isNaN(resizePercentage) || resizePercentage < 1 || resizePercentage > 200
-  ) {
+  if (isNaN(resizePercentage) || resizePercentage < 1 || resizePercentage > 200) {
     throw new Error("Invalid resize percentage");
   }
 
   const optionsWithResolvedImages = await resolveAllImages(options);
-  const svg = generateSVG(optionsWithResolvedImages);
-  const svgData = new XMLSerializer().serializeToString(svg);
+  const svgData = generateSVG(optionsWithResolvedImages);
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Could not obtain canvas 2D context");
 
   const img = new Image();
-  const svgBase64 = btoa(unescape(encodeURIComponent(svgData)));
-  img.src = `data:image/svg+xml;base64,${svgBase64}`;
+  img.src = URL.createObjectURL(new Blob([svgData], { type: "image/svg+xml;charset=utf-8" }));
 
   await new Promise<void>((resolve, reject) => {
     img.onload = () => {
@@ -83,10 +75,7 @@ export async function downloadPNG(
   });
 }
 
-export function exportOptions(
-  options: CardOptions,
-  filename = "card-options.json",
-): void {
+export function exportOptions(options: CardOptions, filename = "card-options.json"): void {
   const blob = new Blob([JSON.stringify(options, null, 2)], {
     type: "application/json",
   });
