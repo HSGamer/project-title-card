@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@types/mri": "^1.2.0",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.11",
     "linkedom": "^0.18.15",
     "vite-plus": "^1.8.0"
   }
