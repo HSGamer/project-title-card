@@ -21,20 +21,20 @@ npm run cli -- --help
 
 ## Architecture
 
-| Path | Role |
-|---|---|
-| `src/layouts/definitions/*` | The 4 layouts (`card`, `widecard`, `widescreen`, `badge`). Each exports `defaultOptions`, `getDimensions`, `generate(options) => SVG string`, optional `normalize`, and `fields`. |
-| `src/layouts/common-fields.ts` | Shared declarative field groups (background, border, typography, media). |
-| `src/layouts/types.ts` | `LayoutField` descriptors and `LayoutDefinition` (see `registerLayout`). |
-| `src/components/fields/Field.tsx` | Renders any field type from its descriptor; `DynamicFieldRenderer.tsx` filters (`visibleIf`), groups and maps them. |
-| `src/generators/svg-builder.ts` | 160-line SVG **string** builder (`El`, `Svg`). No DOM, no svg.js. |
-| `src/generators/svg-base.ts` | Card chrome: a11y metadata, font imports, gradients, shadow filter, background painting. |
-| `src/generators/elements.ts` | Logo, title, multi-line description. |
-| `src/generators/vertical-stack.ts` | Alignment math for logo + text. |
-| `src/utils/normalizer.ts` | The only place defaults and coercion happen. No schema library. |
-| `src/utils/cli-parser.ts` | Flag → nested option mapping (`--bg-color`, `--background.color`, `--title-font-size`), plus `--help` generated from field descriptors. |
-| `src/utils/url-params.ts` | `?format=badge&title=…` → options, by reusing the CLI parser. |
-| `src/utils/headless-export.ts` | `generateSVGString` / `generatePNGBuffer` / `writeCardToFile` for Node. |
+| Path                               | Role                                                                                                                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/layouts/definitions/*`        | The 4 layouts (`card`, `widecard`, `widescreen`, `badge`). Each exports `defaultOptions`, `getDimensions`, `generate(options) => SVG string`, optional `normalize`, and `fields`. |
+| `src/layouts/common-fields.ts`     | Shared declarative field groups (background, border, typography, media).                                                                                                          |
+| `src/layouts/types.ts`             | `LayoutField` descriptors and `LayoutDefinition` (see `registerLayout`).                                                                                                          |
+| `src/components/fields/Field.tsx`  | Renders any field type from its descriptor; `DynamicFieldRenderer.tsx` filters (`visibleIf`), groups and maps them.                                                               |
+| `src/generators/svg-builder.ts`    | 160-line SVG **string** builder (`El`, `Svg`). No DOM, no svg.js.                                                                                                                 |
+| `src/generators/svg-base.ts`       | Card chrome: a11y metadata, font imports, gradients, shadow filter, background painting.                                                                                          |
+| `src/generators/elements.ts`       | Logo, title, multi-line description.                                                                                                                                              |
+| `src/generators/vertical-stack.ts` | Alignment math for logo + text.                                                                                                                                                   |
+| `src/utils/normalizer.ts`          | The only place defaults and coercion happen. No schema library.                                                                                                                   |
+| `src/utils/cli-parser.ts`          | Flag → nested option mapping (`--bg-color`, `--background.color`, `--title-font-size`), plus `--help` generated from field descriptors.                                           |
+| `src/utils/url-params.ts`          | `?format=badge&title=…` → options, by reusing the CLI parser.                                                                                                                     |
+| `src/utils/headless-export.ts`     | `generateSVGString` / `generatePNGBuffer` / `writeCardToFile` for Node.                                                                                                           |
 
 Data flow: `CardOptions` → `generateSVG()` → layout `generate()` → SVG string →
 `innerHTML` (preview), Blob download (SVG/PNG in browser), or resvg (CLI/PNG).
