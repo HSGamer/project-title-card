@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "@tabler/icons-preact": "^3.53.0",
+    "@tabler/icons-preact": "^3.55.0",
     "mri": "^1.2.0",
     "preact": "^11.2.0"
   },
@@ -32,6 +32,6 @@
     "@types/mri": "^1.2.0",
     "@types/node": "^26.6.11",
     "linkedom": "^0.18.15",
-    "vite-plus": "^1.8.0"
+    "vite-plus": "^1.9.0"
   }
 }
